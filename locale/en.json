@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Fiction Studio",
+    "description": "A bookshelf for multiple long-form novels: premise, volumes, chapter cards, characters, dungeons, factions and foreshadowing, each book fully isolated. Exposed to the agent through fiction_read, fiction_edit and fiction_books.",
+    "detail": "docs/DETAIL.md"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "小说创作台",
+    "description": "管理书架与多本长篇小说：故事核、分卷大纲、章节卡、人物、副本、势力、伏笔各自独立成书；同一份数据通过 fiction_read / fiction_edit / fiction_books 提供给 agent 读写。",
+    "detail": "docs/DETAIL.md"
+  }
+}

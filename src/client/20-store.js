@@ -1,0 +1,327 @@
+function useNovel() {
+  const [library, setLibrary] = useState(null)
+  const [state, setState] = useState(null)
+  const [bookId, setBookId] = useState(null)
+  const [error, setError] = useState('')
+  const [pending, setPending] = useState(0)
+  const [booting, setBooting] = useState(true)
+  const [switching, setSwitching] = useState(false)
+
+  const timers = useRef(new Map())
+  const buffer = useRef(new Map())
+  const inflight = useRef(new Map())
+  const bookIdRef = useRef(null)
+
+  const syncPending = useCallback(() => setPending(buffer.current.size), [])
+
+  const setCurrentBook = useCallback((id, nextState) => {
+    bookIdRef.current = id
+    setBookId(id)
+    setState(nextState)
+  }, [])
+
+  const loadBook = useCallback(async (id) => {
+    setSwitching(true)
+    try {
+      const result = await apiPost('/api/reload', id ? { bookId: id } : {})
+      setCurrentBook(result.book?.id ?? null, result.state ?? null)
+      if (result.activeId) setLibrary((prev) => (prev ? { ...prev, activeId: result.activeId } : prev))
+      setError('')
+    } catch (cause) {
+      setError(`打开失败：${cause?.message ?? cause}`)
+    } finally {
+      setSwitching(false)
+    }
+  }, [setCurrentBook])
+
+  const boot = useCallback(async () => {
+    setBooting(true)
+    try {
+      const lib = await apiGet('/api/library')
+      setLibrary(lib)
+      if (lib.books.length > 0) await loadBook(lib.activeId)
+      else setCurrentBook(null, null)
+      setError('')
+    } catch (cause) {
+      setError(`读取书架失败：${cause?.message ?? cause}`)
+    } finally {
+      setBooting(false)
+    }
+  }, [loadBook, setCurrentBook])
+
+  useEffect(() => { void boot() }, [boot])
+
+  useEffect(() => {
+    apiGet('/api/health').then((health) => {
+      if (health.degraded) setError(`某本书的数据文件损坏，已留档到 ${health.degraded}。请用「导入」恢复，避免覆盖原稿。`)
+    }).catch(() => {})
+  }, [])
+
+  const flush = useCallback((key) => {
+    const running = inflight.current.get(key)
+    if (running) return running
+
+    const promise = (async () => {
+      const entry = buffer.current.get(key)
+      if (!entry) return
+      const timer = timers.current.get(key)
+      if (timer) {
+        clearTimeout(timer)
+        timers.current.delete(key)
+      }
+      const patch = entry.patch
+      entry.patch = {}
+      if (Object.keys(patch).length === 0) {
+        buffer.current.delete(key)
+        syncPending()
+        return
+      }
+      try {
+        await apiPost('/api/op', { bookId: entry.bookId, entity: entry.entity, action: 'upsert', id: entry.id, patch })
+        entry.attempts = 0
+        setError('')
+        if (Object.keys(entry.patch).length === 0) buffer.current.delete(key)
+        else timers.current.set(key, setTimeout(() => { timers.current.delete(key); void flush(key) }, 0))
+      } catch (cause) {
+        entry.attempts = (entry.attempts ?? 0) + 1
+        entry.patch = { ...patch, ...entry.patch }
+        setError(`保存失败：${cause?.message ?? cause}`)
+        if (entry.attempts <= 5) {
+          timers.current.set(key, setTimeout(() => {
+            timers.current.delete(key)
+            void flush(key)
+          }, 1200 * entry.attempts))
+        } else {
+          buffer.current.delete(key)
+          setError(`保存失败：${cause?.message ?? cause}（已停止重试，请检查后重新编辑）`)
+        }
+      } finally {
+        syncPending()
+      }
+    })()
+
+    inflight.current.set(key, promise)
+    promise.finally(() => {
+      if (inflight.current.get(key) === promise) inflight.current.delete(key)
+    })
+    return promise
+  }, [syncPending])
+
+  const flushAll = useCallback(async () => {
+    await Promise.all(Array.from(buffer.current.keys()).map((key) => flush(key)))
+  }, [flush])
+
+  const queue = useCallback((entity, id, fields) => {
+    const current = bookIdRef.current
+    if (!current) return
+    const key = `${current}:${entity}:${id}`
+    let entry = buffer.current.get(key)
+    if (!entry) {
+      entry = { bookId: current, entity, id, patch: {}, attempts: 0 }
+      buffer.current.set(key, entry)
+    }
+    Object.assign(entry.patch, fields)
+    syncPending()
+    const timer = timers.current.get(key)
+    if (timer) clearTimeout(timer)
+    timers.current.set(key, setTimeout(() => {
+      timers.current.delete(key)
+      void flush(key)
+    }, 550))
+  }, [flush, syncPending])
+
+  const update = useCallback((entity, id, fields) => {
+    setState((current) => (current ? patchLocal(current, entity, id, fields) : current))
+    queue(entity, id ?? '-', fields)
+  }, [queue])
+
+  const add = useCallback((entity, fields = {}) => {
+    const id = uid(entity)
+    const item = { id, createdAt: new Date().toISOString(), ...fields }
+    setState((current) => (current ? appendLocal(current, entity, item) : current))
+    queue(entity, id, fields)
+    void flush(`${bookIdRef.current}:${entity}:${id}`)
+    return id
+  }, [flush, queue])
+
+  const remove = useCallback(async (entity, id) => {
+    const current = bookIdRef.current
+    if (!current) return
+    const key = `${current}:${entity}:${id}`
+    await flush(key)
+    const timer = timers.current.get(key)
+    if (timer) clearTimeout(timer)
+    timers.current.delete(key)
+    buffer.current.delete(key)
+    syncPending()
+    setState((value) => (value ? removeLocal(value, entity, id) : value))
+    try {
+      await apiPost('/api/op', { bookId: current, entity, action: 'delete', id })
+    } catch (cause) {
+      setError(`删除失败：${cause?.message ?? cause}`)
+      void loadBook(current)
+    }
+  }, [flush, loadBook, syncPending])
+
+  const move = useCallback(async (entity, id, direction) => {
+    const current = bookIdRef.current
+    if (!current) return
+    await flush(`${current}:${entity}:${id}`)
+    setState((value) => (value ? moveLocal(value, entity, id, direction) : value))
+    try {
+      await apiPost('/api/op', { bookId: current, entity, action: 'move', id, direction })
+    } catch (cause) {
+      setError(`排序失败：${cause?.message ?? cause}`)
+      void loadBook(current)
+    }
+  }, [flush, loadBook])
+
+  const switchBook = useCallback(async (id) => {
+    if (id === bookIdRef.current) return
+    await flushAll()
+    try {
+      const result = await apiPost('/api/library', { action: 'select', id })
+      setLibrary(result.library)
+      await loadBook(id)
+    } catch (cause) {
+      setError(`切换失败：${cause?.message ?? cause}`)
+    }
+  }, [flushAll, loadBook])
+
+  const createBook = useCallback(async (fields) => {
+    await flushAll()
+    try {
+      const result = await apiPost('/api/library', { action: 'create', ...fields })
+      setLibrary(result.library)
+      setCurrentBook(result.id, result.state)
+      setError('')
+      return result.id
+    } catch (cause) {
+      setError(`新建失败：${cause?.message ?? cause}`)
+      return null
+    }
+  }, [flushAll, setCurrentBook])
+
+  const importBook = useCallback(async (data, title) => {
+    await flushAll()
+    try {
+      const result = await apiPost('/api/library', { action: 'import', state: data, title })
+      setLibrary(result.library)
+      setCurrentBook(result.id, result.state)
+      setError('')
+      return result.id
+    } catch (cause) {
+      setError(`导入失败：${cause?.message ?? cause}`)
+      return null
+    }
+  }, [flushAll, setCurrentBook])
+
+  const renameBook = useCallback(async (id, title) => {
+    try {
+      const result = await apiPost('/api/library', { action: 'rename', id, title })
+      setLibrary(result.library)
+      if (id === bookIdRef.current) {
+        setState((value) => (value ? { ...value, meta: { ...value.meta, title } } : value))
+      }
+      return true
+    } catch (cause) {
+      setError(`改名失败：${cause?.message ?? cause}`)
+      return false
+    }
+  }, [])
+
+  const deleteBook = useCallback(async (id) => {
+    await flushAll()
+    try {
+      const result = await apiPost('/api/library', { action: 'delete', id })
+      setLibrary(result.library)
+      if (id === bookIdRef.current) {
+        if (result.activeId) await loadBook(result.activeId)
+        else setCurrentBook(null, null)
+      }
+      return true
+    } catch (cause) {
+      setError(`删除失败：${cause?.message ?? cause}`)
+      return false
+    }
+  }, [flushAll, loadBook, setCurrentBook])
+
+  const replace = useCallback(async (next) => {
+    const current = bookIdRef.current
+    if (!current) return
+    for (const timer of timers.current.values()) clearTimeout(timer)
+    timers.current.clear()
+    buffer.current.clear()
+    syncPending()
+    try {
+      await apiPost('/api/replace', { bookId: current, state: next })
+      await loadBook(current)
+      setError('')
+    } catch (cause) {
+      setError(`导入失败：${cause?.message ?? cause}`)
+    }
+  }, [loadBook, syncPending])
+
+  const uploadCover = useCallback(async (id, file) => {
+    if (!file) return false
+    if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
+      setError('封面只支持 PNG / JPEG / WebP 图片')
+      return false
+    }
+    if (file.size > 4 * 1024 * 1024) {
+      setError('封面请小于 4MB')
+      return false
+    }
+    try {
+      const data = await readFileAsDataUrl(file)
+      const result = await apiPost('/api/cover', { bookId: id, data })
+      setLibrary(result.library)
+      setError('')
+      return true
+    } catch (cause) {
+      setError(`封面上传失败：${cause?.message ?? cause}`)
+      return false
+    }
+  }, [])
+
+  const removeCover = useCallback(async (id) => {
+    try {
+      const result = await apiPost('/api/cover', { bookId: id, remove: true })
+      setLibrary(result.library)
+      return true
+    } catch (cause) {
+      setError(`恢复默认封面失败：${cause?.message ?? cause}`)
+      return false
+    }
+  }, [])
+
+  const refreshLibrary = useCallback(async () => {
+    try {
+      const lib = await apiGet('/api/library')
+      setLibrary(lib)
+    } catch { /* 忽略 */ }
+  }, [])
+
+  useEffect(() => {
+    const onHide = () => {
+      for (const entry of buffer.current.values()) {
+        if (Object.keys(entry.patch).length === 0) continue
+        const payload = JSON.stringify({ bookId: entry.bookId, entity: entry.entity, action: 'upsert', id: entry.id, patch: entry.patch })
+        navigator.sendBeacon?.(`${API}/api/op`, new Blob([payload], { type: 'application/json' }))
+      }
+      buffer.current.clear()
+    }
+    window.addEventListener('pagehide', onHide)
+    return () => {
+      window.removeEventListener('pagehide', onHide)
+      onHide()
+    }
+  }, [])
+
+  return {
+    library, state, bookId, booting, switching, error, pending,
+    boot, loadBook, refreshLibrary, switchBook, createBook, importBook,
+    renameBook, deleteBook, uploadCover, removeCover,
+    update, add, remove, move, replace, setError,
+  }
+}

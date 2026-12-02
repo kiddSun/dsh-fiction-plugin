@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="小说创作台">
+  <rect x="4" y="4" width="56" height="56" rx="10" fill="#1f2023"/>
+  <path d="M17 20h20l10 10v18H17z" fill="none" stroke="#e8e4da" stroke-width="2.6" stroke-linejoin="round"/>
+  <path d="M37 20v10h10" fill="none" stroke="#e8e4da" stroke-width="2.6" stroke-linejoin="round"/>
+  <path d="M23 38h14M23 44h9" stroke="#d8a657" stroke-width="2.4" stroke-linecap="round"/>
+  <path d="M12 48c4 2 8 2 12 0" stroke="#d8a657" stroke-width="2" stroke-linecap="round" fill="none"/>
+</svg>

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 400" width="1200" height="400" role="img" aria-label="小说创作台 · DSH Fiction Studio">
+  <rect width="1200" height="400" fill="#15171c"/>
+  <rect x="0.5" y="0.5" width="1199" height="399" fill="none" stroke="#2a2d35"/>
+  <g opacity="0.5" stroke="#2a2d35">
+    <path d="M0 100h1200M0 200h1200M0 300h1200"/>
+    <path d="M200 0v400M400 0v400M600 0v400M800 0v400M1000 0v400"/>
+  </g>
+  <rect x="92" y="126" width="64" height="64" rx="6" fill="none" stroke="#c8a15a" stroke-width="2"/>
+  <text x="124" y="170" text-anchor="middle" font-family="Songti SC, Noto Serif SC, serif" font-size="32" fill="#c8a15a">書</text>
+  <text x="188" y="168" font-family="Songti SC, Noto Serif SC, serif" font-size="52" font-weight="600" fill="#f2ede3">小说创作台</text>
+  <text x="190" y="210" font-family="-apple-system, PingFang SC, sans-serif" font-size="19" fill="#9aa0ab">长篇小说 · 书架 · 架构 · 正文 · AI 协作</text>
+  <text x="190" y="276" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="15" letter-spacing="4" fill="#6f7683">DSH FICTION STUDIO</text>
+  <g transform="translate(840 78)">
+    <rect x="0" y="0" width="86" height="244" rx="4" fill="#1c1f26" stroke="#2f333d"/>
+    <rect x="0" y="0" width="7" height="244" rx="3" fill="#c8a15a"/>
+    <text x="46" y="132" text-anchor="middle" font-family="Songti SC, Noto Serif SC, serif" font-size="22" fill="#d9d3c7" writing-mode="tb" letter-spacing="6">大纲</text>
+    <rect x="108" y="18" width="86" height="226" rx="4" fill="#1c1f26" stroke="#2f333d"/>
+    <rect x="108" y="18" width="7" height="226" rx="3" fill="#6f8f7a"/>
+    <text x="154" y="138" text-anchor="middle" font-family="Songti SC, Noto Serif SC, serif" font-size="22" fill="#d9d3c7" writing-mode="tb" letter-spacing="6">人物</text>
+    <rect x="216" y="36" width="86" height="208" rx="4" fill="#1c1f26" stroke="#2f333d"/>
+    <rect x="216" y="36" width="7" height="208" rx="3" fill="#8a6f8f"/>
+    <text x="262" y="146" text-anchor="middle" font-family="Songti SC, Noto Serif SC, serif" font-size="22" fill="#d9d3c7" writing-mode="tb" letter-spacing="6">正文</text>
+  </g>
+</svg>

@@ -1,0 +1,15 @@
+node_modules/
+.DS_Store
+*.log
+
+# 作品数据（插件的运行数据在 $DSH_HOME/fiction，永远不会进仓库）
+data/
+.fiction/
+state.json
+library.json
+books/
+trash/
+*.tmp-*
+coverage/
+
+*.tgz
