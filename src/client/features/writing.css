@@ -96,7 +96,7 @@
   border-top: 1px solid var(--dsw-alias-border-l1);
   justify-content: flex-end;
 }
-.fic-writing footer span {
+.fic-writing footer > [role="status"] {
   margin-right: auto;
   font-size: 13px;
   color: var(--dsw-alias-label-secondary);

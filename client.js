@@ -1523,7 +1523,110 @@ ${ruleItem.text || ""}
   }
 
   // src/client/features/writing.css
-  var writing_default = ".fic-root :is(.fic-writing, .fic-write-menu) {\n  background: var(--dsw-alias-bg-layer-1);\n  color: inherit;\n  border: 1px solid var(--dsw-alias-border-l1);\n  box-shadow: var(--fic-shadow);\n  border-radius: 16px;\n  padding: 0;\n  font: inherit;\n}\n.fic-root .fic-write-menu[open] {\n  position: fixed;\n  margin: 0;\n  display: grid;\n  padding: 6px;\n  gap: 2px;\n  border-radius: 12px;\n}\n.fic-write-menu .fic-btn {\n  justify-content: flex-start;\n}\n.fic-write-menu .fic-btn:first-of-type {\n  color: var(--dsw-alias-brand-primary);\n  background: var(--dsw-alias-card-fill);\n}\n.fic-write-menu::backdrop {\n  background: transparent;\n}\n.fic-writing::backdrop {\n  background: #100e284d;\n}\n.fic-root .fic-writing[open] {\n  display: flex;\n  flex-direction: column;\n  width: min(650px, 94vw);\n  max-height: 90vh;\n  margin: auto;\n}\n.fic-writing :is(header, footer, .fic-summary-row) {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n  flex-wrap: wrap;\n}\n.fic-writing header {\n  font-size: 17px;\n  padding: 14px 22px;\n  border-bottom: 1px solid var(--dsw-alias-border-l1);\n}\n.fic-writing section {\n  padding: 18px 22px;\n  display: flex;\n  flex-direction: column;\n  gap: 14px;\n  overflow: auto;\n  overflow-wrap: anywhere;\n}\n.fic-writing section > * {\n  flex-shrink: 0;\n}\n.fic-writing label {\n  display: grid;\n  gap: 5px;\n}\n.fic-writing pre {\n  font: inherit;\n  white-space: pre-wrap;\n  overflow-wrap: anywhere;\n  max-height: 24vh;\n  overflow: auto;\n  border-radius: 10px;\n  padding: 12px;\n  background: var(--dsw-alias-bg-base);\n  margin: 6px 0;\n}\n.fic-writing pre.fic-write-output {\n  max-height: none;\n  font:\n    16px/1.9 'Songti SC',\n    serif;\n}\n.fic-writing summary {\n  cursor: pointer;\n  color: var(--dsw-alias-brand-primary);\n}\n.fic-writing .fic-summary-row {\n  border-bottom: 1px solid var(--dsw-alias-border-l1);\n  padding-bottom: 9px;\n}\n.fic-writing .fic-summary-row details {\n  flex: 1;\n  min-width: 0;\n}\n.fic-writing footer {\n  padding: 14px 22px;\n  border-top: 1px solid var(--dsw-alias-border-l1);\n  justify-content: flex-end;\n}\n.fic-writing footer span {\n  margin-right: auto;\n  font-size: 13px;\n  color: var(--dsw-alias-label-secondary);\n}\n";
+  var writing_default = `.fic-root :is(.fic-writing, .fic-write-menu) {
+  background: var(--dsw-alias-bg-layer-1);
+  color: inherit;
+  border: 1px solid var(--dsw-alias-border-l1);
+  box-shadow: var(--fic-shadow);
+  border-radius: 16px;
+  padding: 0;
+  font: inherit;
+}
+.fic-root .fic-write-menu[open] {
+  position: fixed;
+  margin: 0;
+  display: grid;
+  padding: 6px;
+  gap: 2px;
+  border-radius: 12px;
+}
+.fic-write-menu .fic-btn {
+  justify-content: flex-start;
+}
+.fic-write-menu .fic-btn:first-of-type {
+  color: var(--dsw-alias-brand-primary);
+  background: var(--dsw-alias-card-fill);
+}
+.fic-write-menu::backdrop {
+  background: transparent;
+}
+.fic-writing::backdrop {
+  background: #100e284d;
+}
+.fic-root .fic-writing[open] {
+  display: flex;
+  flex-direction: column;
+  width: min(650px, 94vw);
+  max-height: 90vh;
+  margin: auto;
+}
+.fic-writing :is(header, footer, .fic-summary-row) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.fic-writing header {
+  font-size: 17px;
+  padding: 14px 22px;
+  border-bottom: 1px solid var(--dsw-alias-border-l1);
+}
+.fic-writing section {
+  padding: 18px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.fic-writing section > * {
+  flex-shrink: 0;
+}
+.fic-writing label {
+  display: grid;
+  gap: 5px;
+}
+.fic-writing pre {
+  font: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 24vh;
+  overflow: auto;
+  border-radius: 10px;
+  padding: 12px;
+  background: var(--dsw-alias-bg-base);
+  margin: 6px 0;
+}
+.fic-writing pre.fic-write-output {
+  max-height: none;
+  font:
+    16px/1.9 'Songti SC',
+    serif;
+}
+.fic-writing summary {
+  cursor: pointer;
+  color: var(--dsw-alias-brand-primary);
+}
+.fic-writing .fic-summary-row {
+  border-bottom: 1px solid var(--dsw-alias-border-l1);
+  padding-bottom: 9px;
+}
+.fic-writing .fic-summary-row details {
+  flex: 1;
+  min-width: 0;
+}
+.fic-writing footer {
+  padding: 14px 22px;
+  border-top: 1px solid var(--dsw-alias-border-l1);
+  justify-content: flex-end;
+}
+.fic-writing footer > [role="status"] {
+  margin-right: auto;
+  font-size: 13px;
+  color: var(--dsw-alias-label-secondary);
+}
+`;
 
   // src/client/features/writing.tsx
   var fields = { text: "\u6B63\u6587", summary: "\u672C\u7AE0\u6897\u6982", beats: "\u573A\u666F\u8282\u62CD", hook: "\u7AE0\u672B\u94A9\u5B50", volume: "\u5377\u6897\u6982" };
