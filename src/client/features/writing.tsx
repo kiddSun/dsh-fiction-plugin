@@ -99,7 +99,7 @@ export function SelectionMenu({
     >
       <style>{styles}</style>
       {Object.entries({
-        write: '✦ 使用 AI 编写正文',
+        write: target.field === 'text' ? '✦ 使用 AI 润色选文' : '✦ 使用 AI 编写正文',
         copy: '复制',
         cut: '剪切',
         paste: '粘贴',
@@ -163,7 +163,16 @@ export function WritingPanel({ bookId, state, target, close, prepare, applied }:
     selection: target.selection,
     source: target.source,
   }
-  const payload = { ...selection, modelId, requirements, targetWords, expected: model?.baseURL }
+  const polish = target?.field === 'text'
+  const heading = polish ? 'AI 润色选文' : 'AI 编写正文'
+  const [complete, setComplete] = useState(false)
+  const payload = {
+    ...selection,
+    modelId,
+    requirements,
+    targetWords: polish ? undefined : targetWords,
+    expected: model?.baseURL,
+  }
 
   useEffect(() => {
     const dialog = ref.current!
@@ -220,6 +229,9 @@ export function WritingPanel({ bookId, state, target, close, prepare, applied }:
     const timer = setTimeout(async () => {
       try {
         const result = await ai<Preview>('context', payload, request.signal)
+        if (result.task !== (polish ? 'polishSelection' : 'novelWriting')) {
+          throw new Error('写作服务版本未更新，请完全退出 DSH 后重新打开。')
+        }
         if (!request.signal.aborted) setPreview(result)
       } catch (e) {
         if (!request.signal.aborted) setWarning(errorMessage(e))
@@ -284,7 +296,8 @@ export function WritingPanel({ bookId, state, target, close, prepare, applied }:
   }
   function write() {
     if (!preview) return
-    void run('生成正文', async (signal) => {
+    void run(polish ? '正在润色' : '生成正文', async (signal) => {
+      setComplete(false)
       follow.current = true
       setVersion(preview.version)
       setOutput('')
@@ -296,7 +309,9 @@ export function WritingPanel({ bookId, state, target, close, prepare, applied }:
           if (event.text) setOutput((prev) => prev + event.text)
         },
       )
-      setMessage('生成完成，请确认后写入。')
+      signal.throwIfAborted()
+      setComplete(true)
+      setMessage(polish ? '润色完成，确认后仅替换本章选文。' : '生成完成，请确认后写入。')
     })
   }
   function apply(mode: string) {
@@ -317,12 +332,12 @@ export function WritingPanel({ bookId, state, target, close, prepare, applied }:
   }
   const stale = rows.filter((x) => x.status === 'stale')
   const missing = rows.filter((x) => x.status === 'missing')
-  const stop = busy.startsWith('生成')
+  const stop = busy.startsWith('生成') || busy === '正在润色'
   const disabled = !!busy
   return (
     <dialog
       className="fic-writing"
-      aria-label={target ? 'AI 编写正文' : '章节摘要管理'}
+      aria-label={target ? heading : '章节摘要管理'}
       ref={ref}
       onCancel={(e) => {
         e.preventDefault()
@@ -331,7 +346,7 @@ export function WritingPanel({ bookId, state, target, close, prepare, applied }:
     >
       <style>{styles}</style>
       <header>
-        <strong>{target ? '✦ AI 编写正文' : '章节摘要管理'}</strong>
+        <strong>{target ? '✦ ' + heading : '章节摘要管理'}</strong>
         <Btn disabled={busy === '写入中'} onClick={close}>
           关闭
         </Btn>
@@ -401,30 +416,39 @@ export function WritingPanel({ bookId, state, target, close, prepare, applied }:
         {target ? (
           <>
             <div>
-              已选内容<pre>{target.selection}</pre>
+              {polish ? '原文' : '已选内容'}
+              <pre>{target.selection}</pre>
             </div>
             <label>
-              写作要求（可选）
+              {polish ? '润色要求（可选）' : '写作要求（可选）'}
               <textarea
                 disabled={disabled}
                 className="fic-area"
                 rows={2}
                 value={requirements}
                 onChange={(e) => setRequirements(e.target.value)}
-                placeholder="例如，延续人物视角，增加动作与对白"
+                placeholder={
+                  polish ? '例如，精简重复表达，保留人物说话的语气' : '例如，延续人物视角，增加动作与对白'
+                }
               />
             </label>
-            <label>
-              目标字数
-              <input
-                disabled={disabled}
-                className="fic-input"
-                type="number"
-                min="1"
-                value={targetWords || ''}
-                onChange={(e) => setWords(Number(e.target.value))}
-              />
-            </label>
+            {polish ? (
+              <div className="fic-hint">
+                只润色本章选文，参考本章上下文、全书风格和已有的相邻章节摘要。确认前不会改动原文。
+              </div>
+            ) : (
+              <label>
+                目标字数
+                <input
+                  disabled={disabled}
+                  className="fic-input"
+                  type="number"
+                  min="1"
+                  value={targetWords || ''}
+                  onChange={(e) => setWords(Number(e.target.value))}
+                />
+              </label>
+            )}
             {ready && model && chapter && !preview && !warning && (
               <span className="fic-hint">整理上下文中…</span>
             )}
@@ -450,7 +474,7 @@ export function WritingPanel({ bookId, state, target, close, prepare, applied }:
             )}
             {output && (
               <div>
-                预览 · {countWords(output)} 字
+                {polish ? '润色预览' : '预览'} · {countWords(output)} 字
                 <pre ref={outputRef} className="fic-write-output">
                   {output}
                 </pre>
@@ -532,7 +556,7 @@ export function WritingPanel({ bookId, state, target, close, prepare, applied }:
         </span>
         {stop && (
           <Btn tone="line" onClick={() => controller.current?.abort()}>
-            停止生成
+            {polish ? '停止润色' : '停止生成'}
           </Btn>
         )}
         {target && !disabled && (
@@ -542,15 +566,10 @@ export function WritingPanel({ bookId, state, target, close, prepare, applied }:
                 <Btn onClick={async () => setMessage((await copyText(output)) ? '已复制' : '复制失败')}>
                   复制
                 </Btn>
-                {target.field === 'text' ? (
-                  <>
-                    <Btn tone="line" onClick={() => apply('replace')}>
-                      替换选区
-                    </Btn>
-                    <Btn tone="line" onClick={() => apply('insert')}>
-                      插入选区之后
-                    </Btn>
-                  </>
+                {polish ? (
+                  <Btn tone="line" disabled={!complete} onClick={() => apply('replace')}>
+                    确认替换选文
+                  </Btn>
                 ) : (
                   <Btn tone="line" onClick={() => apply('append')}>
                     追加到章节正文
@@ -558,8 +577,8 @@ export function WritingPanel({ bookId, state, target, close, prepare, applied }:
                 )}
               </>
             )}
-            <Btn tone="primary" disabled={!preview || targetWords < 1} onClick={write}>
-              {output ? '重新生成' : '开始生成'}
+            <Btn tone="primary" disabled={!preview || (!polish && targetWords < 1)} onClick={write}>
+              {polish ? (output ? '重新润色' : '开始润色') : output ? '重新生成' : '开始生成'}
             </Btn>
           </>
         )}

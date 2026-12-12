@@ -2,7 +2,13 @@ import { writingAPI } from './api'
 
 export type Model = { id: string; name: string; model: string; baseURL: string }
 export type Models = { defaultId: string; models: Model[] }
-export type Preview = { input: string; version: string; previewHash: string; missing: string[] }
+export type Preview = {
+  task: 'polishSelection' | 'novelWriting'
+  input: string
+  version: string
+  previewHash: string
+  missing: string[]
+}
 export type Summary = {
   chapterId: string
   status: 'empty' | 'missing' | 'stale' | 'ready'

@@ -1608,7 +1608,7 @@ ${ruleItem.text || ""}
       },
       /* @__PURE__ */ React.createElement("style", null, writing_default),
       Object.entries({
-        write: "\u2726 \u4F7F\u7528 AI \u7F16\u5199\u6B63\u6587",
+        write: target.field === "text" ? "\u2726 \u4F7F\u7528 AI \u6DA6\u8272\u9009\u6587" : "\u2726 \u4F7F\u7528 AI \u7F16\u5199\u6B63\u6587",
         copy: "\u590D\u5236",
         cut: "\u526A\u5207",
         paste: "\u7C98\u8D34",
@@ -1658,7 +1658,16 @@ ${ruleItem.text || ""}
       selection: target.selection,
       source: target.source
     };
-    const payload = { ...selection, modelId, requirements, targetWords, expected: model?.baseURL };
+    const polish = target?.field === "text";
+    const heading = polish ? "AI \u6DA6\u8272\u9009\u6587" : "AI \u7F16\u5199\u6B63\u6587";
+    const [complete, setComplete] = (0, import_react4.useState)(false);
+    const payload = {
+      ...selection,
+      modelId,
+      requirements,
+      targetWords: polish ? void 0 : targetWords,
+      expected: model?.baseURL
+    };
     (0, import_react4.useEffect)(() => {
       const dialog = ref.current;
       dialog.showModal();
@@ -1712,6 +1721,9 @@ ${ruleItem.text || ""}
       const timer = setTimeout(async () => {
         try {
           const result = await ai("context", payload, request3.signal);
+          if (result.task !== (polish ? "polishSelection" : "novelWriting")) {
+            throw new Error("\u5199\u4F5C\u670D\u52A1\u7248\u672C\u672A\u66F4\u65B0\uFF0C\u8BF7\u5B8C\u5168\u9000\u51FA DSH \u540E\u91CD\u65B0\u6253\u5F00\u3002");
+          }
           if (!request3.signal.aborted) setPreview(result);
         } catch (e) {
           if (!request3.signal.aborted) setWarning(errorMessage(e));
@@ -1771,7 +1783,8 @@ ${ruleItem.text || ""}
     }
     function write() {
       if (!preview) return;
-      void run("\u751F\u6210\u6B63\u6587", async (signal) => {
+      void run(polish ? "\u6B63\u5728\u6DA6\u8272" : "\u751F\u6210\u6B63\u6587", async (signal) => {
+        setComplete(false);
         follow.current = true;
         setVersion(preview.version);
         setOutput("");
@@ -1783,7 +1796,9 @@ ${ruleItem.text || ""}
             if (event.text) setOutput((prev) => prev + event.text);
           }
         );
-        setMessage("\u751F\u6210\u5B8C\u6210\uFF0C\u8BF7\u786E\u8BA4\u540E\u5199\u5165\u3002");
+        signal.throwIfAborted();
+        setComplete(true);
+        setMessage(polish ? "\u6DA6\u8272\u5B8C\u6210\uFF0C\u786E\u8BA4\u540E\u4EC5\u66FF\u6362\u672C\u7AE0\u9009\u6587\u3002" : "\u751F\u6210\u5B8C\u6210\uFF0C\u8BF7\u786E\u8BA4\u540E\u5199\u5165\u3002");
       });
     }
     function apply(mode) {
@@ -1804,13 +1819,13 @@ ${ruleItem.text || ""}
     }
     const stale = rows.filter((x) => x.status === "stale");
     const missing = rows.filter((x) => x.status === "missing");
-    const stop = busy.startsWith("\u751F\u6210");
+    const stop = busy.startsWith("\u751F\u6210") || busy === "\u6B63\u5728\u6DA6\u8272";
     const disabled = !!busy;
     return /* @__PURE__ */ React.createElement(
       "dialog",
       {
         className: "fic-writing",
-        "aria-label": target ? "AI \u7F16\u5199\u6B63\u6587" : "\u7AE0\u8282\u6458\u8981\u7BA1\u7406",
+        "aria-label": target ? heading : "\u7AE0\u8282\u6458\u8981\u7BA1\u7406",
         ref,
         onCancel: (e) => {
           e.preventDefault();
@@ -1818,7 +1833,7 @@ ${ruleItem.text || ""}
         }
       },
       /* @__PURE__ */ React.createElement("style", null, writing_default),
-      /* @__PURE__ */ React.createElement("header", null, /* @__PURE__ */ React.createElement("strong", null, target ? "\u2726 AI \u7F16\u5199\u6B63\u6587" : "\u7AE0\u8282\u6458\u8981\u7BA1\u7406"), /* @__PURE__ */ React.createElement(Btn, { disabled: busy === "\u5199\u5165\u4E2D", onClick: close }, "\u5173\u95ED")),
+      /* @__PURE__ */ React.createElement("header", null, /* @__PURE__ */ React.createElement("strong", null, target ? "\u2726 " + heading : "\u7AE0\u8282\u6458\u8981\u7BA1\u7406"), /* @__PURE__ */ React.createElement(Btn, { disabled: busy === "\u5199\u5165\u4E2D", onClick: close }, "\u5173\u95ED")),
       /* @__PURE__ */ React.createElement(
         "section",
         {
@@ -1849,7 +1864,7 @@ ${ruleItem.text || ""}
           },
           models.map((m) => /* @__PURE__ */ React.createElement("option", { value: m.id, key: m.id }, m.name, " \xB7 ", m.model))
         ), /* @__PURE__ */ React.createElement("span", { className: "fic-hint" }, "\u4EC5\u5411 ", model?.baseURL, " \u53D1\u9001\u751F\u6210\u6240\u9700\u5185\u5BB9")) : ready && !disabled && /* @__PURE__ */ React.createElement(Btn, { tone: "line", onClick: settings }, "\u524D\u5F80 AI \u8BBE\u7F6E"),
-        target ? /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", null, "\u5DF2\u9009\u5185\u5BB9", /* @__PURE__ */ React.createElement("pre", null, target.selection)), /* @__PURE__ */ React.createElement("label", null, "\u5199\u4F5C\u8981\u6C42\uFF08\u53EF\u9009\uFF09", /* @__PURE__ */ React.createElement(
+        target ? /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", null, polish ? "\u539F\u6587" : "\u5DF2\u9009\u5185\u5BB9", /* @__PURE__ */ React.createElement("pre", null, target.selection)), /* @__PURE__ */ React.createElement("label", null, polish ? "\u6DA6\u8272\u8981\u6C42\uFF08\u53EF\u9009\uFF09" : "\u5199\u4F5C\u8981\u6C42\uFF08\u53EF\u9009\uFF09", /* @__PURE__ */ React.createElement(
           "textarea",
           {
             disabled,
@@ -1857,9 +1872,9 @@ ${ruleItem.text || ""}
             rows: 2,
             value: requirements,
             onChange: (e) => setRequirements(e.target.value),
-            placeholder: "\u4F8B\u5982\uFF0C\u5EF6\u7EED\u4EBA\u7269\u89C6\u89D2\uFF0C\u589E\u52A0\u52A8\u4F5C\u4E0E\u5BF9\u767D"
+            placeholder: polish ? "\u4F8B\u5982\uFF0C\u7CBE\u7B80\u91CD\u590D\u8868\u8FBE\uFF0C\u4FDD\u7559\u4EBA\u7269\u8BF4\u8BDD\u7684\u8BED\u6C14" : "\u4F8B\u5982\uFF0C\u5EF6\u7EED\u4EBA\u7269\u89C6\u89D2\uFF0C\u589E\u52A0\u52A8\u4F5C\u4E0E\u5BF9\u767D"
           }
-        )), /* @__PURE__ */ React.createElement("label", null, "\u76EE\u6807\u5B57\u6570", /* @__PURE__ */ React.createElement(
+        )), polish ? /* @__PURE__ */ React.createElement("div", { className: "fic-hint" }, "\u53EA\u6DA6\u8272\u672C\u7AE0\u9009\u6587\uFF0C\u53C2\u8003\u672C\u7AE0\u4E0A\u4E0B\u6587\u3001\u5168\u4E66\u98CE\u683C\u548C\u5DF2\u6709\u7684\u76F8\u90BB\u7AE0\u8282\u6458\u8981\u3002\u786E\u8BA4\u524D\u4E0D\u4F1A\u6539\u52A8\u539F\u6587\u3002") : /* @__PURE__ */ React.createElement("label", null, "\u76EE\u6807\u5B57\u6570", /* @__PURE__ */ React.createElement(
           "input",
           {
             disabled,
@@ -1869,7 +1884,7 @@ ${ruleItem.text || ""}
             value: targetWords || "",
             onChange: (e) => setWords(Number(e.target.value))
           }
-        )), ready && model && chapter && !preview && !warning && /* @__PURE__ */ React.createElement("span", { className: "fic-hint" }, "\u6574\u7406\u4E0A\u4E0B\u6587\u4E2D\u2026"), warning && /* @__PURE__ */ React.createElement("div", { className: "fic-error-text" }, warning), preview && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("details", null, /* @__PURE__ */ React.createElement("summary", null, "\u67E5\u770B\u5C06\u53D1\u9001\u7684\u4E0A\u4E0B\u6587"), /* @__PURE__ */ React.createElement(Btn, { disabled, onClick: () => setRevision((n) => n + 1) }, "\u5237\u65B0\u9884\u89C8"), /* @__PURE__ */ React.createElement("pre", null, preview.input)), !!preview.missing.length && /* @__PURE__ */ React.createElement("div", null, "\u6458\u8981\u7F3A\u5931\u6216\u8FC7\u671F\uFF1A", preview.missing.map(title).join("\u3001"), "\u3002\u53EF\u8DF3\u8FC7\uFF0C\u76F4\u63A5\u751F\u6210\u6B63\u6587\u3002", /* @__PURE__ */ React.createElement(Btn, { disabled, onClick: () => generate(preview.missing) }, "\u8865\u9F50\u6458\u8981"))), output && /* @__PURE__ */ React.createElement("div", null, "\u9884\u89C8 \xB7 ", countWords(output), " \u5B57", /* @__PURE__ */ React.createElement("pre", { ref: outputRef, className: "fic-write-output" }, output))) : /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", null, "\u5168\u4E66 ", state.chapters.length, " \u7AE0 \xB7 \u5DF2\u751F\u6210 ", rows.filter((x) => x.status === "ready").length, " \xB7 \u5F85\u66F4\u65B0 ", stale.length, " \xB7 \u672A\u751F\u6210 ", missing.length), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement(
+        )), ready && model && chapter && !preview && !warning && /* @__PURE__ */ React.createElement("span", { className: "fic-hint" }, "\u6574\u7406\u4E0A\u4E0B\u6587\u4E2D\u2026"), warning && /* @__PURE__ */ React.createElement("div", { className: "fic-error-text" }, warning), preview && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("details", null, /* @__PURE__ */ React.createElement("summary", null, "\u67E5\u770B\u5C06\u53D1\u9001\u7684\u4E0A\u4E0B\u6587"), /* @__PURE__ */ React.createElement(Btn, { disabled, onClick: () => setRevision((n) => n + 1) }, "\u5237\u65B0\u9884\u89C8"), /* @__PURE__ */ React.createElement("pre", null, preview.input)), !!preview.missing.length && /* @__PURE__ */ React.createElement("div", null, "\u6458\u8981\u7F3A\u5931\u6216\u8FC7\u671F\uFF1A", preview.missing.map(title).join("\u3001"), "\u3002\u53EF\u8DF3\u8FC7\uFF0C\u76F4\u63A5\u751F\u6210\u6B63\u6587\u3002", /* @__PURE__ */ React.createElement(Btn, { disabled, onClick: () => generate(preview.missing) }, "\u8865\u9F50\u6458\u8981"))), output && /* @__PURE__ */ React.createElement("div", null, polish ? "\u6DA6\u8272\u9884\u89C8" : "\u9884\u89C8", " \xB7 ", countWords(output), " \u5B57", /* @__PURE__ */ React.createElement("pre", { ref: outputRef, className: "fic-write-output" }, output))) : /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", null, "\u5168\u4E66 ", state.chapters.length, " \u7AE0 \xB7 \u5DF2\u751F\u6210 ", rows.filter((x) => x.status === "ready").length, " \xB7 \u5F85\u66F4\u65B0 ", stale.length, " \xB7 \u672A\u751F\u6210 ", missing.length), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement(
           Btn,
           {
             tone: "primary",
@@ -1899,7 +1914,7 @@ ${ruleItem.text || ""}
           ].filter(Boolean).join("\n"))), row.status !== "empty" && /* @__PURE__ */ React.createElement(Btn, { size: "sm", disabled: !model || disabled, onClick: () => generate([row.chapterId]) }, row.summary ? "\u91CD\u65B0\u751F\u6210" : "\u751F\u6210")));
         }))
       ),
-      /* @__PURE__ */ React.createElement("footer", null, /* @__PURE__ */ React.createElement("span", { role: "status" }, busy || message, busy === "\u751F\u6210\u6458\u8981" && total > 0 && /* @__PURE__ */ React.createElement(React.Fragment, null, " ", "\xB7 ", progress, " / ", total, " \u7AE0 ", /* @__PURE__ */ React.createElement("progress", { max: total, value: progress }))), stop && /* @__PURE__ */ React.createElement(Btn, { tone: "line", onClick: () => controller.current?.abort() }, "\u505C\u6B62\u751F\u6210"), target && !disabled && /* @__PURE__ */ React.createElement(React.Fragment, null, output && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(Btn, { onClick: async () => setMessage(await copyText(output) ? "\u5DF2\u590D\u5236" : "\u590D\u5236\u5931\u8D25") }, "\u590D\u5236"), target.field === "text" ? /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(Btn, { tone: "line", onClick: () => apply("replace") }, "\u66FF\u6362\u9009\u533A"), /* @__PURE__ */ React.createElement(Btn, { tone: "line", onClick: () => apply("insert") }, "\u63D2\u5165\u9009\u533A\u4E4B\u540E")) : /* @__PURE__ */ React.createElement(Btn, { tone: "line", onClick: () => apply("append") }, "\u8FFD\u52A0\u5230\u7AE0\u8282\u6B63\u6587")), /* @__PURE__ */ React.createElement(Btn, { tone: "primary", disabled: !preview || targetWords < 1, onClick: write }, output ? "\u91CD\u65B0\u751F\u6210" : "\u5F00\u59CB\u751F\u6210")))
+      /* @__PURE__ */ React.createElement("footer", null, /* @__PURE__ */ React.createElement("span", { role: "status" }, busy || message, busy === "\u751F\u6210\u6458\u8981" && total > 0 && /* @__PURE__ */ React.createElement(React.Fragment, null, " ", "\xB7 ", progress, " / ", total, " \u7AE0 ", /* @__PURE__ */ React.createElement("progress", { max: total, value: progress }))), stop && /* @__PURE__ */ React.createElement(Btn, { tone: "line", onClick: () => controller.current?.abort() }, polish ? "\u505C\u6B62\u6DA6\u8272" : "\u505C\u6B62\u751F\u6210"), target && !disabled && /* @__PURE__ */ React.createElement(React.Fragment, null, output && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(Btn, { onClick: async () => setMessage(await copyText(output) ? "\u5DF2\u590D\u5236" : "\u590D\u5236\u5931\u8D25") }, "\u590D\u5236"), polish ? /* @__PURE__ */ React.createElement(Btn, { tone: "line", disabled: !complete, onClick: () => apply("replace") }, "\u786E\u8BA4\u66FF\u6362\u9009\u6587") : /* @__PURE__ */ React.createElement(Btn, { tone: "line", onClick: () => apply("append") }, "\u8FFD\u52A0\u5230\u7AE0\u8282\u6B63\u6587")), /* @__PURE__ */ React.createElement(Btn, { tone: "primary", disabled: !preview || !polish && targetWords < 1, onClick: write }, polish ? output ? "\u91CD\u65B0\u6DA6\u8272" : "\u5F00\u59CB\u6DA6\u8272" : output ? "\u91CD\u65B0\u751F\u6210" : "\u5F00\u59CB\u751F\u6210")))
     );
   }
 

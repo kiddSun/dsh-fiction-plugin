@@ -89,7 +89,15 @@ test('正文生成优先近章，排除过期摘要和无关资料，后文单�
     model,
     summaries,
   }
-  const { input } = buildContext(args)
+  const polished = buildContext({ ...args, previousEnding: '上一章原文' }).input
+  assert.match(polished, /仅润色本章选文/)
+  assert.match(polished, /选区之前.*前文/s)
+  assert.match(polished, /选区之后.*后文/s)
+  assert.match(polished, /爱说笑/)
+  assert.match(polished, /摘要3/)
+  assert.match(polished, /摘要4/)
+  assert.doesNotMatch(polished, /1000字|上一章原文|摘要[012567]|已回收/)
+  const { input } = buildContext({ ...args, field: 'summary' })
   for (const term of [
     '第4字起',
     '前文',

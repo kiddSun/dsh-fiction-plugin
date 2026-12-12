@@ -16,7 +16,7 @@ async function setup(t, overrides = {}) {
     listModels: async () => ({ models: [{ id: modelId, baseURL: expected }] }),
     async *stream(req) {
       assert.equal(req.expected, expected)
-      assert.equal(req.task, 'novelWriting')
+      assert.equal(req.task, 'polishSelection')
       yield '小说'
       yield '正文'
     },
@@ -84,7 +84,8 @@ async function setup(t, overrides = {}) {
 test('preview, NDJSON and guarded UTF-16 replacement of a repeated excerpt', async (t) => {
   const { body, call, read } = await setup(t)
   const preview = await call('ai/context', body)
-  assert.deepEqual(preview.missing, ['one'])
+  assert.deepEqual(preview.missing, [])
+  assert.match(preview.input, /仅润色本章选文/)
   const request = { ...body, version: preview.version, previewHash: preview.previewHash, jobId: 'job' }
   assert.deepEqual(await call('ai/write', request), [{ text: '小说' }, { text: '正文' }, { done: true }])
   assert.equal(await read(), source)
@@ -92,6 +93,8 @@ test('preview, NDJSON and guarded UTF-16 replacement of a repeated excerpt', asy
   await call('ai/context', { ...body, source: '改🔥灯' }, 400)
   await call('ai/context', body, 403, { origin: 'https://other.invalid' })
   const change = { ...body, version: preview.version, text: '明', mode: 'replace' }
+  for (const mode of ['insert', 'append']) await call('ai/apply', { ...change, mode }, 400)
+  assert.equal(await read(), source)
   await call('ai/apply', change)
   await call('ai/apply', change, 400)
   assert.equal(await read(), '灯🔥明')
@@ -170,6 +173,33 @@ test('textarea offsets map to CRLF manuscripts without changing unrelated bytes'
   await save('灯\r\n灯\r\n尾声')
   const selection = { ...body, source: '灯\n灯\n尾声', start: 2, end: 3 }
   const { version } = await call('ai/context', selection)
-  await call('ai/apply', { ...selection, version, mode: 'insert', text: '火' })
-  assert.equal(await read(), '灯\r\n灯火\r\n尾声')
+  await call('ai/apply', { ...selection, version, mode: 'replace', text: '火' })
+  assert.equal(await read(), '灯\r\n火\r\n尾声')
+})
+
+test('大纲仍按目标字数编写正文，不能替换原文', async (t) => {
+  const { body, call, read } = await setup(t, {
+    async *stream(req) {
+      assert.equal(req.task, 'novelWriting')
+      assert.match(req.input, /编写约800字/)
+      yield '续文'
+    },
+  })
+  const data = {
+    ...body,
+    field: 'summary',
+    start: 0,
+    end: 2,
+    source: '章纲',
+    selection: '章纲',
+    targetWords: 800,
+  }
+  const preview = await call('ai/context', data)
+  assert.deepEqual(preview.missing, ['one'])
+  assert.deepEqual(await call('ai/write', { ...data, ...preview, jobId: 'draft' }), [
+    { text: '续文' },
+    { done: true },
+  ])
+  await call('ai/apply', { ...data, ...preview, mode: 'replace', text: '续文' }, 400)
+  assert.equal(await read(), source)
 })
