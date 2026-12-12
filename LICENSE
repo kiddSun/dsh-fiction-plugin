@@ -2,6 +2,12 @@ MIT License
 
 Copyright (c) 2026 kiddSun
 
+The following embedded components are also licensed under the MIT terms below:
+- shadcn/ui components, Copyright (c) 2023 shadcn
+- Magic UI components, Copyright (c) Magic UI
+
+See docs/THIRD-PARTY-LICENSES.txt for bundled dependencies.
+
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
 in the Software without restriction, including without limitation the rights

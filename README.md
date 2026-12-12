@@ -143,14 +143,20 @@ $DSH_HOME/fiction/
 
 ## 开发
 
+使用 Node.js 18 或更新版本，在仓库根目录执行：
+
 ```sh
-node build.mjs                 # 把 src/client/*.js 拼成 client.js
-node --test tests/*.test.mjs   # 状态、书架、正文计数的单测
+npm ci
+npm run typecheck
+npm test
+npm run build
 ```
 
-- 客户端：`src/client/*.js` 按文件名序号拼接，无构建依赖；改完跑 `build`，刷新页面（Cmd+R）即可。
-- 宿主：`index.js` + `lib/*.js`；改完需要在插件管理里重新安装 bundle，或重启 DSH。
-- 加功能前先看 `tests/state.test.mjs` 与 `tests/library.test.mjs` 的约束。
+- `src/client/entry.tsx` 注册 DSH 面板，`app.tsx` 管理导航与页面布局。
+- `features/` 按工作区拆分页面，`components/` 提供共享控件，`hooks/use-novel.ts` 管理书架、作品状态和自动保存。
+- `domain/` 定义作品数据类型和本地状态操作，`host/api.ts` 封装宿主请求。界面结构样式位于 `styles.css`，配色与响应式布局位于 `workspace-theme.css`。
+- `components/shadcn/` 提供按钮、表单控件和卡片，`components/magicui/` 提供点阵和边框效果。组件样式集中在插件面板内。
+- `npm run build` 先检查类型，再由 esbuild 生成 `client.js`。React 运行时由 DSH 提供。客户端改动重新构建并刷新页面即可查看，宿主侧 `index.js` 和 `lib/` 的改动需要重新安装 bundle 或重启 DSH。
 
 ## 常见问题
 

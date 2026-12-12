@@ -93,12 +93,18 @@ Atomic writes; corrupt files are preserved as `state.corrupt-*` before anything 
 
 ## Development
 
+Run these commands from the repository root with Node.js 18 or later.
+
 ```sh
-node build.mjs
-node --test tests/*.test.mjs
+npm ci
+npm run typecheck
+npm test
+npm run build
 ```
 
-Client sources are concatenated from `src/client/*.js`; host changes require reinstalling the bundle or restarting DSH.
+The React and TypeScript client lives in `src/client/`. The entry point registers the panel in DSH, and `app.tsx` manages navigation. `features/` contains the workspaces, `components/` contains shared controls, and `hooks/use-novel.ts` manages the library, novel state, and autosave. `domain/` contains the data types and local operations, while `host/api.ts` wraps the host API.
+
+The build type-checks the client, then bundles it into `client.js` with esbuild. DSH supplies React. The workspace uses locally adapted shadcn/ui controls and Magic UI effects, styled within the plugin panel. Rebuild and reload the page to see client changes. For host changes in `index.js` or `lib/`, reinstall the bundle or restart DSH.
 
 ## Compatibility & license
 

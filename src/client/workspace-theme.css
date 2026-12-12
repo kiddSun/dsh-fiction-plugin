@@ -1,0 +1,501 @@
+/* The palette is scoped to the plugin so embedded DSH panels keep their own theme. */
+.fic-root {
+  color-scheme: light dark;
+  --dsw-alias-bg-base: #f5f5fb;
+  --dsw-alias-bg-base: light-dark(#f5f5fb, #171622);
+  --dsw-alias-bg-layer-1: #fff;
+  --dsw-alias-bg-layer-1: light-dark(#fff, #211f30);
+  --dsw-alias-bg-layer-2: #efedf8;
+  --dsw-alias-bg-layer-2: light-dark(#efedf8, #2b283d);
+  --dsw-alias-label-primary: #232039;
+  --dsw-alias-label-primary: light-dark(#232039, #f0edf7);
+  --dsw-alias-label-secondary: light-dark(#524d68, #c2bbd4);
+  --dsw-alias-label-tertiary: light-dark(#666179, #aaa2bf);
+  --dsw-alias-label-dimmed: var(--dsw-alias-label-tertiary);
+  --dsw-alias-label-primary-foreground: #fff;
+  --dsw-alias-border-l1: light-dark(#e2dfed, #38344c);
+  --dsw-alias-border-l2: light-dark(#d6d0e6, #47415d);
+  --dsw-alias-border-l3: light-dark(#b7aecf, #665e83);
+  --dsw-alias-brand-primary: light-dark(#5544c6, #b7a9ff);
+  --dsw-alias-button-primary-fill: #5948ca;
+  --dsw-alias-button-primary-hover: #4c3bb8;
+  --dsw-alias-card-fill: light-dark(#eae6fa, #332a54);
+  --dsw-alias-interactive-bg-hover: light-dark(#efedf8, #302c43);
+  --dsw-alias-link: var(--dsw-alias-brand-primary);
+  --dsw-alias-state-success-primary: light-dark(#20754f, #72d9ac);
+  --dsw-alias-state-warn-primary: light-dark(#955319, #f2bb83);
+  --dsw-alias-state-error-primary: light-dark(#aa2d54, #f99eb9);
+  --fic-shadow: 0 8px 24px light-dark(#2c1e5920, #0b081a38);
+  font-size: 14px;
+  container: fiction-workspace / inline-size;
+}
+:is(.dark, [data-theme='dark'], [data-color-scheme='dark']) .fic-root {
+  color-scheme: dark;
+}
+:is(.light, [data-theme='light'], [data-color-scheme='light']) .fic-root {
+  color-scheme: light;
+}
+
+.fic-top {
+  min-height: 62px;
+  padding: 10px 22px;
+  background: var(--dsw-alias-bg-layer-1);
+}
+.fic-top .fic-mark,
+.fic-welcome .fic-mark {
+  border: 0;
+  border-radius: 9px;
+  background: #5948ca;
+  color: #fff;
+  box-shadow: 0 3px 9px #4130aa38;
+}
+.fic-top .fic-mark {
+  width: 34px;
+  height: 34px;
+  flex-basis: 34px;
+  font-size: 18px;
+}
+.fic-top-title {
+  font-size: 15px;
+}
+.fic-save {
+  padding: 4px 9px;
+  border: 1px solid var(--dsw-alias-border-l1);
+  border-radius: 999px;
+}
+
+.fic-rail {
+  flex-basis: var(--fic-rail-w);
+  width: var(--fic-rail-w);
+  padding: 16px 10px;
+  gap: 9px;
+  overflow: auto;
+  background: var(--dsw-alias-bg-layer-1);
+}
+.fic-nav-group {
+  display: grid;
+  gap: 3px;
+}
+.fic-nav-heading {
+  color: var(--dsw-alias-label-tertiary);
+  padding: 4px 11px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.fic-nav-item {
+  min-height: 36px;
+  border-radius: 9px;
+  gap: 9px;
+  font-size: 13px;
+}
+.fic-nav-item.is-active {
+  color: var(--dsw-alias-brand-primary);
+  box-shadow: none;
+  font-weight: 650;
+}
+.fic-nav-count {
+  padding-inline: 5px;
+  border-radius: 5px;
+  background: var(--dsw-alias-bg-base);
+}
+.fic-rail-foot {
+  padding-inline: 6px;
+}
+
+.fic-page {
+  padding: 32px clamp(22px, 4vw, 56px) 64px;
+}
+.fic-card {
+  position: relative;
+  background: var(--dsw-alias-bg-layer-1);
+  border: 1px solid var(--dsw-alias-border-l1);
+  border-radius: 15px;
+}
+.fic-feature-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  align-items: center;
+  background: linear-gradient(112deg, #292148 14%, #3a2b67 65%, #5944a0);
+  color: #fff;
+  border: 1px solid #755fad;
+  border-radius: 19px;
+  padding: clamp(24px, 4.1vw, 48px);
+  margin-bottom: 20px;
+  min-height: 202px;
+  box-shadow: 0 12px 24px #26164b25;
+}
+.fic-feature-hero .fic-hero-title {
+  font-size: clamp(30px, 4.25vw, 56px);
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+  margin: 5px 0 12px;
+}
+.fic-feature-hero .fic-eyebrow,
+.fic-feature-hero .fic-kv span {
+  color: #d8cef5;
+}
+.fic-feature-hero .fic-hero-sub {
+  color: #ece5ff;
+  font-family: inherit;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.fic-feature-hero .fic-hero-side {
+  display: flex;
+  padding-top: 0;
+  flex-wrap: wrap;
+}
+.fic-feature-hero .fic-hero-main > .fic-btn {
+  margin-top: 20px;
+}
+.fic-feature-hero .fic-btn-primary {
+  color: #312365;
+  background: #f1eaff;
+}
+.fic-feature-hero .fic-btn-primary:hover {
+  color: #25194d;
+  background: #e2d5fc;
+}
+.fic-feature-hero .fic-btn:focus-visible {
+  outline-color: #fff;
+}
+.fic-dot-pattern {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  color: #e2d7ff;
+  opacity: 0.37;
+  mask-image: linear-gradient(110deg, transparent 35%, #000 96%);
+  pointer-events: none;
+}
+
+.fic-dashboard .fic-meter {
+  padding: 16px 20px;
+  margin-bottom: 16px;
+}
+.fic-meter-labels {
+  font-size: 12px;
+  font-weight: 600;
+}
+.fic-meter-track {
+  height: 8px;
+  border-radius: 999px;
+}
+.fic-meter-fill {
+  border-radius: inherit;
+  background: linear-gradient(90deg, #6350d7, #9c74e3);
+}
+.fic-dashboard .fic-stats {
+  background: var(--dsw-alias-bg-layer-1);
+  border: 1px solid var(--dsw-alias-border-l1);
+  border-radius: 15px;
+  margin-bottom: 20px;
+}
+.fic-hero-side .fic-kv b {
+  font-size: 20px;
+}
+.fic-columns {
+  gap: 16px;
+  margin-bottom: 20px;
+}
+.fic-column {
+  padding: 16px 20px;
+  min-width: 0;
+}
+.fic-checks {
+  background: var(--dsw-alias-bg-layer-1);
+  border: 1px solid var(--dsw-alias-border-l1);
+  padding: 16px 20px;
+  border-radius: 15px;
+}
+.fic-start-card {
+  gap: 12px;
+  padding: 22px;
+}
+.fic-start-card h3 {
+  font-size: 19px;
+}
+
+.fic-split-list {
+  background: var(--dsw-alias-bg-layer-1);
+  padding-inline: 13px;
+}
+.fic-split-detail {
+  background: var(--dsw-alias-bg-base);
+}
+.fic-title-input,
+.fic-title {
+  color: var(--dsw-alias-label-primary);
+}
+.fic-manuscript {
+  padding: 24px clamp(16px, 4vw, 50px);
+  border-radius: 14px;
+  box-shadow: var(--fic-shadow);
+}
+.fic-root .fic-input,
+.fic-root .fic-area,
+.fic-root .fic-select {
+  background: var(--dsw-alias-bg-layer-1);
+  border-radius: 8px;
+}
+.fic-root :is(.fic-input, .fic-area, .fic-select):focus-visible {
+  border-color: var(--dsw-alias-brand-primary);
+  outline: 2px solid var(--dsw-alias-card-fill);
+  outline-offset: 1px;
+}
+.fic-btn {
+  min-height: 36px;
+  border-radius: 8px;
+  padding-inline: 13px;
+  font-size: 13px;
+  font-weight: 550;
+}
+.fic-btn-sm {
+  min-height: 31px;
+  padding-inline: 9px;
+  font-size: 12px;
+}
+.fic-btn.fic-iconbtn {
+  min-height: 30px;
+  width: 30px;
+  padding: 0;
+}
+.fic-btn-line {
+  background: var(--dsw-alias-bg-layer-1);
+}
+
+.fic-welcome {
+  align-items: safe center;
+  padding: 24px;
+  background:
+    radial-gradient(ellipse at 65% 15%, var(--dsw-alias-card-fill), transparent 66%), var(--dsw-alias-bg-base);
+}
+.fic-welcome-inner {
+  max-width: 540px;
+  padding: clamp(20px, 5vw, 44px);
+  box-shadow: var(--fic-shadow);
+}
+.fic-welcome-title {
+  margin-top: 5px;
+}
+.fic-book-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 332px), 1fr));
+  gap: 16px;
+}
+.fic-book {
+  padding: 17px;
+  gap: 14px;
+  min-width: 0;
+}
+.fic-book.is-active {
+  border-color: var(--dsw-alias-border-l2);
+  box-shadow: var(--fic-shadow);
+}
+.fic-book-coverwrap {
+  flex-basis: 86px;
+}
+.fic-book-cover {
+  width: 86px;
+  height: 120px;
+  border: 0;
+  border-radius: 3px 8px 8px 3px;
+  background: linear-gradient(90deg, #1d153e 6%, transparent 8%), linear-gradient(145deg, #302460, #6551a1);
+  box-shadow: 2px 4px 10px #21194036;
+}
+.fic-book-covertext b {
+  color: #fff;
+}
+.fic-book-covertext small {
+  color: #e1d6ff;
+}
+.fic-book-covertext::before {
+  background: #d3baff;
+}
+.fic-book-stats {
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.fic-book-title {
+  min-width: 0;
+}
+.fic-book-current {
+  border: none;
+  background: var(--dsw-alias-card-fill);
+  padding: 2px 7px;
+  border-radius: 20px;
+}
+.fic-shine-border {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-size: 300% 300%;
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fic-book.is-active:hover .fic-shine-border,
+  .fic-dashboard .fic-feature-hero .fic-shine-border {
+    animation: fic-shine var(--fic-shine-duration) linear infinite;
+  }
+}
+@keyframes fic-shine {
+  0%,
+  100% {
+    background-position: 0% 0%;
+  }
+  50% {
+    background-position: 100% 100%;
+  }
+}
+
+@container fiction-workspace (max-width: 1060px) {
+  .fic-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .fic-check-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container fiction-workspace (max-width: 850px) {
+  .fic-column-divider-rail {
+    display: none;
+  }
+  .fic-rail {
+    flex-basis: 56px;
+    width: 56px;
+    padding: 12px 6px;
+  }
+  .fic-rail .fic-nav-item {
+    justify-content: center;
+    padding-inline: 0;
+  }
+  .fic-rail :is(.fic-nav-label, .fic-nav-count, .fic-nav-heading, .fic-rail-foot) {
+    display: none;
+  }
+  .fic-page {
+    padding: 20px 18px 48px;
+  }
+}
+@container fiction-workspace (max-width: 760px) {
+  .fic-column-divider-list {
+    display: none;
+  }
+  .fic-split {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(100px, 30%) minmax(0, 1fr);
+  }
+  .fic-split-list {
+    border-right: 0;
+    border-bottom: 1px solid var(--dsw-alias-border-l1);
+    padding-bottom: 12px;
+  }
+  .fic-detail-pad {
+    padding: 18px 18px 48px;
+  }
+}
+@container fiction-workspace (max-width: 640px) {
+  .fic-top {
+    padding: 8px 12px;
+    min-height: 0;
+  }
+  .fic-feature-hero {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .fic-feature-hero .fic-hero-side {
+    display: flex;
+    gap: 16px;
+  }
+  .fic-columns,
+  .fic-start {
+    grid-template-columns: 1fr;
+  }
+  .fic-stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .fic-stat:nth-child(3) {
+    border-right: 0;
+  }
+  .fic-stat:nth-child(-n + 3) {
+    border-bottom: 1px solid var(--dsw-alias-border-l1);
+  }
+}
+@container fiction-workspace (max-width: 430px) {
+  .fic-page {
+    padding-inline: 12px;
+  }
+  .fic-book {
+    padding: 12px;
+    gap: 10px;
+  }
+  .fic-book-coverwrap {
+    flex-basis: 60px;
+  }
+  .fic-book-cover {
+    width: 60px;
+    height: 86px;
+  }
+  .fic-welcome-form {
+    grid-template-columns: 1fr;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fic-meter-fill {
+    transition: none;
+  }
+}
+
+.fic-content-volume[aria-expanded="false"] > svg {
+  transform: rotate(-90deg);
+}
+.fic-column-divider {
+  position: relative;
+  align-self: stretch;
+  flex: 0 0 10px;
+  z-index: 2;
+  width: 10px;
+  margin-inline: -5px;
+  cursor: col-resize;
+  touch-action: none;
+  outline: none;
+}
+.fic-column-divider-aside {
+  display: none;
+}
+.fic-column-divider-aside::after,
+.fic-column-divider:is(:hover, :focus-visible, .is-dragging)::after {
+  content: '';
+  position: absolute;
+  inset: 0 4px;
+  pointer-events: none;
+  background: var(--dsw-alias-border-l1);
+}
+.fic-column-divider:is(:hover, :focus-visible, .is-dragging)::after {
+  background: var(--dsw-alias-brand-primary);
+}
+.fic-root:has(.fic-column-divider.is-dragging),
+.fic-root:has(.fic-column-divider.is-dragging) * {
+  cursor: col-resize !important;
+  user-select: none;
+}
+.fic-dashboard .fic-feature-hero .fic-shine-border {
+  z-index: 1;
+}
+.fic-dashboard .fic-meter-fill {
+  transform-origin: left;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fic-dashboard .fic-meter-fill {
+    animation: fic-meter-enter 700ms ease-out both;
+  }
+}
+@keyframes fic-meter-enter {
+  from { transform: scaleX(0); }
+}
