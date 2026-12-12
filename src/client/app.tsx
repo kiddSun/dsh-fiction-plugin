@@ -300,7 +300,6 @@ export function App() {
         <span>{pending > 0 ? '保存中…' : '已保存'}</span>
       </div>
       <div className="fic-top-actions">
-        <AISettings />
         <Btn tone="ghost" size="sm" icon="upload" onClick={() => fileRef.current?.click()}>
           {'导入'}
         </Btn>
@@ -381,6 +380,7 @@ export function App() {
         {planningNav}
       </div>
       <div className="fic-rail-spacer" />
+      <AISettings sidebar />
       {methodEntry}
       {railFoot}
     </nav>

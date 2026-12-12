@@ -61,6 +61,11 @@ export function Icon({ name, size = 16 }: { name: string; size?: number }) {
       />,
       <path key="b" d="M12 6v13.5" />,
     ],
+    settings: [
+      <path key="a" d="M3 7h4m5 0h9M3 17h9m5 0h4" />,
+      <circle key="b" cx={9.5} cy={7} r={2.5} />,
+      <circle key="c" cx={14.5} cy={17} r={2.5} />,
+    ],
     method: [
       <circle key="a" cx={12} cy={12} r={8.5} />,
       <path key="b" d="M15.5 8.5l-2.2 5-5 2.2 2.2-5 5-2.2z" />,

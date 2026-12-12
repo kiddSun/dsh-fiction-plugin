@@ -709,6 +709,11 @@ ${ruleItem.text || ""}
         ),
         /* @__PURE__ */ React.createElement("path", { key: "b", d: "M12 6v13.5" })
       ],
+      settings: [
+        /* @__PURE__ */ React.createElement("path", { key: "a", d: "M3 7h4m5 0h9M3 17h9m5 0h4" }),
+        /* @__PURE__ */ React.createElement("circle", { key: "b", cx: 9.5, cy: 7, r: 2.5 }),
+        /* @__PURE__ */ React.createElement("circle", { key: "c", cx: 14.5, cy: 17, r: 2.5 })
+      ],
       method: [
         /* @__PURE__ */ React.createElement("circle", { key: "a", cx: 12, cy: 12, r: 8.5 }),
         /* @__PURE__ */ React.createElement("path", { key: "b", d: "M15.5 8.5l-2.2 5-5 2.2 2.2-5 5-2.2z" })
@@ -2812,7 +2817,7 @@ ${ruleItem.text || ""}
     if (!response.ok) throw Error(data.error || "\u8BF7\u6C42\u5931\u8D25");
     return data;
   }
-  function AISettings() {
+  function AISettings({ sidebar = false }) {
     const dialog = (0, import_react10.useRef)(null);
     const [open, setOpen] = (0, import_react10.useState)(false);
     (0, import_react10.useEffect)(() => {
@@ -2823,7 +2828,18 @@ ${ruleItem.text || ""}
     (0, import_react10.useEffect)(() => {
       if (open) dialog.current?.showModal();
     }, [open]);
-    return /* @__PURE__ */ React.createElement("span", { "data-fiction-ai-settings": "" }, /* @__PURE__ */ React.createElement("style", null, ai_settings_default), /* @__PURE__ */ React.createElement(Btn, { size: "sm", onClick: () => setOpen(true) }, "AI \u8BBE\u7F6E"), open && /* @__PURE__ */ React.createElement("dialog", { ref: dialog, className: "fic-config", "aria-label": "AI \u6A21\u578B\u8BBE\u7F6E", onClose: () => setOpen(false) }, /* @__PURE__ */ React.createElement(Settings, { close: () => dialog.current?.close() })));
+    return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("style", null, ai_settings_default), sidebar ? /* @__PURE__ */ React.createElement(
+      "button",
+      {
+        type: "button",
+        "data-fiction-ai-settings": "",
+        className: "fic-nav-item",
+        "aria-haspopup": "dialog",
+        onClick: () => setOpen(true)
+      },
+      /* @__PURE__ */ React.createElement("span", { className: "fic-nav-icon" }, /* @__PURE__ */ React.createElement(Icon, { name: "settings", size: 15 })),
+      /* @__PURE__ */ React.createElement("span", { className: "fic-nav-label" }, "AI \u8BBE\u7F6E")
+    ) : /* @__PURE__ */ React.createElement(Btn, { size: "sm", onClick: () => setOpen(true) }, "AI \u8BBE\u7F6E"), open && /* @__PURE__ */ React.createElement("dialog", { ref: dialog, className: "fic-config", "aria-label": "AI \u6A21\u578B\u8BBE\u7F6E", onClose: () => setOpen(false) }, /* @__PURE__ */ React.createElement(Settings, { close: () => dialog.current?.close() })));
   }
   function Settings({ close }) {
     const [catalog, setCatalog] = (0, import_react10.useState)({ models: [], defaultId: "" });
@@ -4309,7 +4325,7 @@ ${chapter.beats}` : "",
       },
       /* @__PURE__ */ React.createElement("i", { className: cx("fic-save-dot", pending > 0 && "is-busy") }),
       /* @__PURE__ */ React.createElement("span", null, pending > 0 ? "\u4FDD\u5B58\u4E2D\u2026" : "\u5DF2\u4FDD\u5B58")
-    ), /* @__PURE__ */ React.createElement("div", { className: "fic-top-actions" }, /* @__PURE__ */ React.createElement(AISettings, null), /* @__PURE__ */ React.createElement(Btn, { tone: "ghost", size: "sm", icon: "upload", onClick: () => fileRef.current?.click() }, "\u5BFC\u5165"), /* @__PURE__ */ React.createElement(Btn, { tone: "ghost", size: "sm", icon: "download", onClick: doExport }, "\u5BFC\u51FA"), /* @__PURE__ */ React.createElement(Btn, { tone: "ghost", size: "sm", icon: "refresh", onClick: reload }, "\u91CD\u8BFB")), /* @__PURE__ */ React.createElement(
+    ), /* @__PURE__ */ React.createElement("div", { className: "fic-top-actions" }, /* @__PURE__ */ React.createElement(Btn, { tone: "ghost", size: "sm", icon: "upload", onClick: () => fileRef.current?.click() }, "\u5BFC\u5165"), /* @__PURE__ */ React.createElement(Btn, { tone: "ghost", size: "sm", icon: "download", onClick: doExport }, "\u5BFC\u51FA"), /* @__PURE__ */ React.createElement(Btn, { tone: "ghost", size: "sm", icon: "refresh", onClick: reload }, "\u91CD\u8BFB")), /* @__PURE__ */ React.createElement(
       "input",
       {
         ref: fileRef,
@@ -4345,7 +4361,7 @@ ${chapter.beats}` : "",
     const methodEntry = NAV.slice(-1).map(navButton);
     const shelfEntry = navButton({ key: "shelf", label: "\u4E66\u67B6", icon: "books" });
     const railFoot = /* @__PURE__ */ React.createElement("div", { className: "fic-rail-foot" }, dir ? /* @__PURE__ */ React.createElement("p", { className: "fic-dir", title: dir }, dir.replace(/^.*?\.dsh\//, "~/.dsh/")) : null, /* @__PURE__ */ React.createElement("p", { className: "fic-hint" }, `${library.books.length} \u672C\u4E66 \xB7 \u81EA\u52A8\u4FDD\u5B58`));
-    const rail = /* @__PURE__ */ React.createElement("nav", { className: "fic-rail", "aria-label": "\u5C0F\u8BF4\u5DE5\u4F5C\u53F0" }, /* @__PURE__ */ React.createElement("div", { className: "fic-nav-group" }, shelfEntry), /* @__PURE__ */ React.createElement("div", { className: "fic-nav-group" }, /* @__PURE__ */ React.createElement("span", { className: "fic-nav-heading" }, "\u5199\u4F5C"), writingNav), /* @__PURE__ */ React.createElement("div", { className: "fic-nav-group" }, /* @__PURE__ */ React.createElement("span", { className: "fic-nav-heading" }, "\u6545\u4E8B\u8D44\u6599"), planningNav), /* @__PURE__ */ React.createElement("div", { className: "fic-rail-spacer" }), methodEntry, railFoot);
+    const rail = /* @__PURE__ */ React.createElement("nav", { className: "fic-rail", "aria-label": "\u5C0F\u8BF4\u5DE5\u4F5C\u53F0" }, /* @__PURE__ */ React.createElement("div", { className: "fic-nav-group" }, shelfEntry), /* @__PURE__ */ React.createElement("div", { className: "fic-nav-group" }, /* @__PURE__ */ React.createElement("span", { className: "fic-nav-heading" }, "\u5199\u4F5C"), writingNav), /* @__PURE__ */ React.createElement("div", { className: "fic-nav-group" }, /* @__PURE__ */ React.createElement("span", { className: "fic-nav-heading" }, "\u6545\u4E8B\u8D44\u6599"), planningNav), /* @__PURE__ */ React.createElement("div", { className: "fic-rail-spacer" }), /* @__PURE__ */ React.createElement(AISettings, { sidebar: true }), methodEntry, railFoot);
     const main = /* @__PURE__ */ React.createElement("main", { className: "fic-main" }, viewBody);
     const body = /* @__PURE__ */ React.createElement("div", { className: "fic-body", style: { "--fic-rail-w": `${railColumn.width}px` } }, rail, /* @__PURE__ */ React.createElement(ColumnDivider, { column: railColumn, label: "\u4E3B\u5BFC\u822A\u5BBD\u5EA6", variant: "rail" }), main);
     return /* @__PURE__ */ React.createElement("div", { className: "fic-root" }, /* @__PURE__ */ React.createElement("style", null, workspaceStyles), header, errorBar, body);

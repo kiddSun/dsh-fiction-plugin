@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef } from 'react'
 import { API, errorMessage } from '../host/api'
-import { Btn } from '../components/ui'
+import { Btn, Icon } from '../components/ui'
 import styles from './ai-settings.css'
 
 const endpoints = { openai: 'https://api.openai.com/v1', anthropic: 'https://api.anthropic.com' }
@@ -41,7 +41,7 @@ async function call<T>(path: string, body?: object): Promise<T> {
   if (!response.ok) throw Error(data.error || '请求失败')
   return data
 }
-export function AISettings() {
+export function AISettings({ sidebar = false }: { sidebar?: boolean }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [open, setOpen] = useState(false)
   useEffect(() => {
@@ -53,17 +53,32 @@ export function AISettings() {
     if (open) dialog.current?.showModal()
   }, [open])
   return (
-    <span data-fiction-ai-settings="">
+    <>
       <style>{styles}</style>
-      <Btn size="sm" onClick={() => setOpen(true)}>
-        AI 设置
-      </Btn>
+      {sidebar ? (
+        <button
+          type="button"
+          data-fiction-ai-settings=""
+          className="fic-nav-item"
+          aria-haspopup="dialog"
+          onClick={() => setOpen(true)}
+        >
+          <span className="fic-nav-icon">
+            <Icon name="settings" size={15} />
+          </span>
+          <span className="fic-nav-label">AI 设置</span>
+        </button>
+      ) : (
+        <Btn size="sm" onClick={() => setOpen(true)}>
+          AI 设置
+        </Btn>
+      )}
       {open && (
         <dialog ref={dialog} className="fic-config" aria-label="AI 模型设置" onClose={() => setOpen(false)}>
           <Settings close={() => dialog.current?.close()} />
         </dialog>
       )}
-    </span>
+    </>
   )
 }
 function Settings({ close }: { close: () => void }) {
