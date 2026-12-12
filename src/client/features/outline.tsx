@@ -262,6 +262,7 @@ export function Outline({
             <Field label="本章梗概" wide hint="发生了什么，谁改变了什么">
               <Area
                 rows={4}
+                writing={{ field: 'summary', chapter: selectedChapter.id, volume: selectedChapter.volumeId }}
                 value={selectedChapter.summary}
                 placeholder="三到五句话说清这一章的事件与结果。"
                 onChange={(value) => update('chapter', selectedChapter.id, { summary: value })}
@@ -270,6 +271,7 @@ export function Outline({
             <Field label="场景节拍" wide hint="一行一拍：目标 → 冲突 → 转折">
               <Area
                 rows={6}
+                writing={{ field: 'beats', chapter: selectedChapter.id, volume: selectedChapter.volumeId }}
                 value={selectedChapter.beats}
                 placeholder={
                   '1. 主角进入坊市，想换灵石\n2. 摊主认出他的剑，冲突起\n3. 有人替他解围，但索要一个人情'
@@ -280,6 +282,7 @@ export function Outline({
             <Field label="章末钩子" wide hint="读者翻页的理由">
               <Area
                 rows={3}
+                writing={{ field: 'hook', chapter: selectedChapter.id, volume: selectedChapter.volumeId }}
                 value={selectedChapter.hook}
                 placeholder="这一章最后一句留下的问题、危机或反常。"
                 onChange={(value) => update('chapter', selectedChapter.id, { hook: value })}
@@ -352,6 +355,7 @@ export function Outline({
             <Field label="本卷梗概" wide hint="目标 → 阻碍 → 转折 → 代价 → 下一卷的钩子">
               <Area
                 rows={8}
+                writing={{ field: 'volume', volume: selectedVolume.id }}
                 value={selectedVolume.summary}
                 placeholder="卷一：主角为救妹妹进入宗门，目标是拿到内门资格；阻碍是灵根被验为废；转折是发现长老需要一个「废人」去试一处秘境；代价是签下生死契。"
                 onChange={(value) => update('volume', selectedVolume.id, { summary: value })}

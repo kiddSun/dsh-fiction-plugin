@@ -132,7 +132,7 @@ var fictionClient = (() => {
   }
 
   // src/client/app.tsx
-  var import_react12 = __require("react");
+  var import_react13 = __require("react");
 
   // src/client/domain/novel.ts
   var uid = (prefix) => `${prefix}_${Math.random().toString(36).slice(2, 10)}`;
@@ -220,15 +220,15 @@ var fictionClient = (() => {
     }
     return { ...state, [key]: list };
   }
-  function patchLocal(state, entity, id, fields) {
-    if (entity === "meta") return { ...state, meta: { ...state.meta, ...fields } };
-    if (entity === "world") return { ...state, world: { ...state.world, ...fields } };
+  function patchLocal(state, entity, id, fields2) {
+    if (entity === "meta") return { ...state, meta: { ...state.meta, ...fields2 } };
+    if (entity === "world") return { ...state, world: { ...state.world, ...fields2 } };
     const collection = entity;
     const list = collections[collection](state);
     return withCollection(
       state,
       collection,
-      list.map((item) => item.id === id ? { ...item, ...fields } : item)
+      list.map((item) => item.id === id ? { ...item, ...fields2 } : item)
     );
   }
   function appendLocal(state, entity, item) {
@@ -558,6 +558,7 @@ ${ruleItem.text || ""}
     anchor.remove();
     setTimeout(() => URL.revokeObjectURL(url), 2e3);
   }
+  var writingAPI = API + "/api/ai/";
 
   // node_modules/clsx/dist/clsx.mjs
   function r(e) {
@@ -815,11 +816,15 @@ ${ruleItem.text || ""}
     placeholder,
     rows = 3,
     onBlur,
-    mono
+    mono,
+    writing
   }) {
     return /* @__PURE__ */ React.createElement(
       Textarea,
       {
+        "data-writing": writing?.field,
+        "data-chapter": writing?.chapter,
+        "data-volume": writing?.volume,
         className: cx(mono && "is-mono"),
         rows,
         value: value ?? "",
@@ -979,8 +984,8 @@ ${ruleItem.text || ""}
     placeholderKind = "\u5173\u7CFB"
   }) {
     const rows = relations ?? [];
-    const update = (index, fields) => {
-      const next = rows.map((row, i) => i === index ? { ...row, ...fields } : row);
+    const update = (index, fields2) => {
+      const next = rows.map((row, i) => i === index ? { ...row, ...fields2 } : row);
       onChange(next);
     };
     return /* @__PURE__ */ React.createElement("div", { className: "fic-relations" }, rows.length === 0 ? /* @__PURE__ */ React.createElement("p", { className: "fic-muted" }, "\u8FD8\u6CA1\u6709\u5173\u7CFB\u8BB0\u5F55") : null, rows.map((row, index) => /* @__PURE__ */ React.createElement("div", { className: "fic-relation-row", key: `${row.targetId}-${index}` }, /* @__PURE__ */ React.createElement(
@@ -1155,7 +1160,6 @@ ${ruleItem.text || ""}
                 }, 1200 * entry.attempts)
               );
             } else {
-              buffer.current.delete(key);
               setError(`\u4FDD\u5B58\u5931\u8D25\uFF1A${errorMessage(cause)}\uFF08\u5DF2\u505C\u6B62\u91CD\u8BD5\uFF0C\u8BF7\u68C0\u67E5\u540E\u91CD\u65B0\u7F16\u8F91\uFF09`);
             }
           } finally {
@@ -1173,8 +1177,13 @@ ${ruleItem.text || ""}
     const flushAll = (0, import_react3.useCallback)(async () => {
       await Promise.all(Array.from(buffer.current.keys()).map((key) => flush(key)));
     }, [flush]);
+    const saveForWriting = (0, import_react3.useCallback)(async () => {
+      await Promise.all([...inflight.current.values()]);
+      await flushAll();
+      if (buffer.current.size) throw new Error("\u8BF7\u5148\u89E3\u51B3\u4FDD\u5B58\u9519\u8BEF\uFF0C\u518D\u4F7F\u7528 AI \u5199\u4F5C\u3002");
+    }, [flushAll]);
     const queue = (0, import_react3.useCallback)(
-      (entity, id, fields) => {
+      (entity, id, fields2) => {
         const current = bookIdRef.current;
         if (!current) return;
         const key = `${current}:${entity}:${id}`;
@@ -1183,7 +1192,7 @@ ${ruleItem.text || ""}
           entry = { bookId: current, entity, id, patch: {}, attempts: 0 };
           buffer.current.set(key, entry);
         }
-        Object.assign(entry.patch, fields);
+        Object.assign(entry.patch, fields2);
         syncPending();
         const timer = timers.current.get(key);
         if (timer) clearTimeout(timer);
@@ -1198,18 +1207,18 @@ ${ruleItem.text || ""}
       [flush, syncPending]
     );
     const update = (0, import_react3.useCallback)(
-      (entity, id, fields) => {
-        setState((current) => current ? patchLocal(current, entity, id, fields) : current);
-        queue(entity, id ?? "-", fields);
+      (entity, id, fields2) => {
+        setState((current) => current ? patchLocal(current, entity, id, fields2) : current);
+        queue(entity, id ?? "-", fields2);
       },
       [queue]
     );
     const add = (0, import_react3.useCallback)(
-      (entity, fields = {}) => {
+      (entity, fields2 = {}) => {
         const id = uid(entity);
-        const item = { id, createdAt: (/* @__PURE__ */ new Date()).toISOString(), ...fields };
+        const item = { id, createdAt: (/* @__PURE__ */ new Date()).toISOString(), ...fields2 };
         setState((current) => current ? appendLocal(current, entity, item) : current);
-        queue(entity, id, fields);
+        queue(entity, id, fields2);
         void flush(`${bookIdRef.current}:${entity}:${id}`);
         return id;
       },
@@ -1266,10 +1275,10 @@ ${ruleItem.text || ""}
       [flushAll, loadBook]
     );
     const createBook = (0, import_react3.useCallback)(
-      async (fields) => {
+      async (fields2) => {
         await flushAll();
         try {
-          const result = await apiPost("/api/library", { action: "create", ...fields });
+          const result = await apiPost("/api/library", { action: "create", ...fields2 });
           setLibrary(result.library);
           setCurrentBook(result.id, result.state);
           setError("");
@@ -1429,8 +1438,464 @@ ${ruleItem.text || ""}
       replace,
       setError,
       setChapterWords,
-      flushAll
+      flushAll,
+      saveForWriting
     };
+  }
+
+  // src/client/features/writing.tsx
+  var import_react4 = __require("react");
+
+  // src/client/host/writing.ts
+  async function request2(path, data, signal) {
+    const response = await fetch(writingAPI + path, {
+      cache: "no-store",
+      signal,
+      ...data && {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(data)
+      }
+    });
+    if (!response.ok) {
+      const body = await response.json().catch(() => null);
+      throw new Error(
+        response.status === 404 && path === "models" ? "\u5C1A\u672A\u5B89\u88C5 AI \u6A21\u578B\u914D\u7F6E\u6A21\u5757\u3002" : body?.error || "AI \u670D\u52A1\u8BF7\u6C42\u5931\u8D25"
+      );
+    }
+    return response;
+  }
+  async function ai(path, data, signal) {
+    return (await request2(path, data, signal)).json();
+  }
+  async function job(path, data, signal, receive) {
+    signal.throwIfAborted();
+    const jobId = crypto.randomUUID();
+    const cancel = () => void ai("cancel", { jobId }).catch(() => {
+    });
+    signal.addEventListener("abort", cancel, { once: true });
+    const poll = document.location.protocol === "file:" || typeof ReadableStream === "undefined";
+    const handle = (event) => {
+      signal.throwIfAborted();
+      if (event.error) throw new Error(event.error);
+      receive(event);
+      return event.done;
+    };
+    try {
+      const response = await request2(path, { ...data, jobId, poll }, signal);
+      if (poll) {
+        let offset = 0;
+        while (true) {
+          signal.throwIfAborted();
+          const result = await ai(
+            "jobs?jobId=" + jobId + "&offset=" + offset,
+            void 0,
+            signal
+          );
+          for (const event of result.events) if (handle(event)) return;
+          offset = result.offset;
+          await new Promise((resolve) => setTimeout(resolve, 250));
+        }
+      }
+      const reader = response.body?.getReader();
+      if (!reader) throw new Error("\u5F53\u524D\u5BA2\u6237\u7AEF\u4E0D\u652F\u6301\u6D41\u5F0F\u8BFB\u53D6\u3002");
+      const decoder = new TextDecoder();
+      let buffer = "";
+      while (true) {
+        const { value, done } = await reader.read();
+        buffer += decoder.decode(value, { stream: !done });
+        const lines = buffer.split("\n");
+        buffer = done ? "" : lines.pop() || "";
+        for (const line of lines) if (line.trim() && handle(JSON.parse(line))) return;
+        if (done) throw new Error("\u751F\u6210\u8FDE\u63A5\u4E2D\u65AD\uFF0C\u5DF2\u4FDD\u7559\u6536\u5230\u7684\u5185\u5BB9\u3002");
+      }
+    } catch (e) {
+      if (!signal.aborted) cancel();
+      throw e;
+    } finally {
+      signal.removeEventListener("abort", cancel);
+    }
+  }
+
+  // src/client/features/writing.css
+  var writing_default = ".fic-root :is(.fic-writing, .fic-write-menu) {\n  background: var(--dsw-alias-bg-layer-1);\n  color: inherit;\n  border: 1px solid var(--dsw-alias-border-l1);\n  box-shadow: var(--fic-shadow);\n  border-radius: 16px;\n  padding: 0;\n  font: inherit;\n}\n.fic-root .fic-write-menu[open] {\n  position: fixed;\n  margin: 0;\n  display: grid;\n  padding: 6px;\n  gap: 2px;\n  border-radius: 12px;\n}\n.fic-write-menu .fic-btn {\n  justify-content: flex-start;\n}\n.fic-write-menu .fic-btn:first-of-type {\n  color: var(--dsw-alias-brand-primary);\n  background: var(--dsw-alias-card-fill);\n}\n.fic-write-menu::backdrop {\n  background: transparent;\n}\n.fic-writing::backdrop {\n  background: #100e284d;\n}\n.fic-root .fic-writing[open] {\n  display: flex;\n  flex-direction: column;\n  width: min(650px, 94vw);\n  max-height: 90vh;\n  margin: auto;\n}\n.fic-writing :is(header, footer, .fic-summary-row) {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n  flex-wrap: wrap;\n}\n.fic-writing header {\n  font-size: 17px;\n  padding: 14px 22px;\n  border-bottom: 1px solid var(--dsw-alias-border-l1);\n}\n.fic-writing section {\n  padding: 18px 22px;\n  display: flex;\n  flex-direction: column;\n  gap: 14px;\n  overflow: auto;\n  overflow-wrap: anywhere;\n}\n.fic-writing section > * {\n  flex-shrink: 0;\n}\n.fic-writing label {\n  display: grid;\n  gap: 5px;\n}\n.fic-writing pre {\n  font: inherit;\n  white-space: pre-wrap;\n  overflow-wrap: anywhere;\n  max-height: 24vh;\n  overflow: auto;\n  border-radius: 10px;\n  padding: 12px;\n  background: var(--dsw-alias-bg-base);\n  margin: 6px 0;\n}\n.fic-writing pre.fic-write-output {\n  max-height: none;\n  font:\n    16px/1.9 'Songti SC',\n    serif;\n}\n.fic-writing summary {\n  cursor: pointer;\n  color: var(--dsw-alias-brand-primary);\n}\n.fic-writing .fic-summary-row {\n  border-bottom: 1px solid var(--dsw-alias-border-l1);\n  padding-bottom: 9px;\n}\n.fic-writing .fic-summary-row details {\n  flex: 1;\n  min-width: 0;\n}\n.fic-writing footer {\n  padding: 14px 22px;\n  border-top: 1px solid var(--dsw-alias-border-l1);\n  justify-content: flex-end;\n}\n.fic-writing footer span {\n  margin-right: auto;\n  font-size: 13px;\n  color: var(--dsw-alias-label-secondary);\n}\n";
+
+  // src/client/features/writing.tsx
+  var fields = { text: "\u6B63\u6587", summary: "\u672C\u7AE0\u6897\u6982", beats: "\u573A\u666F\u8282\u62CD", hook: "\u7AE0\u672B\u94A9\u5B50", volume: "\u5377\u6897\u6982" };
+  function selectWritingText(event, bookId) {
+    const area = event.target;
+    if (!(area instanceof HTMLTextAreaElement) || !area.dataset.writing) return null;
+    const { selectionStart: start, selectionEnd: end, value: source } = area;
+    const selection = source.slice(start, end);
+    if (!selection.trim()) return null;
+    event.preventDefault();
+    return {
+      bookId,
+      area,
+      x: event.clientX,
+      y: event.clientY,
+      chapterId: area.dataset.chapter || "",
+      volumeId: area.dataset.volume || "",
+      field: area.dataset.writing,
+      start,
+      end,
+      selection,
+      source
+    };
+  }
+  function SelectionMenu({
+    target,
+    close,
+    write
+  }) {
+    const ref = (0, import_react4.useRef)(null);
+    (0, import_react4.useEffect)(() => {
+      const dialog = ref.current;
+      dialog.showModal();
+      dialog.style.left = Math.max(4, Math.min(target.x, window.innerWidth - dialog.offsetWidth - 6)) + "px";
+      dialog.style.top = Math.max(4, Math.min(target.y, window.innerHeight - dialog.offsetHeight - 6)) + "px";
+      return () => dialog.close();
+    }, [target]);
+    const edit = async (action) => {
+      const { area, source, selection, start, end } = target;
+      ref.current?.close();
+      close();
+      if (action === "write") {
+        write();
+        return;
+      }
+      if (action === "copy" || action === "cut") {
+        if (!await copyText(selection)) {
+          window.alert("\u590D\u5236\u5931\u8D25\uFF0C\u8BF7\u4F7F\u7528\u952E\u76D8\u5FEB\u6377\u952E\u3002");
+          return;
+        }
+        if (action === "copy") return;
+      }
+      let value = "";
+      if (action === "paste") {
+        try {
+          value = await navigator.clipboard.readText();
+        } catch {
+          window.alert("\u65E0\u6CD5\u8BBF\u95EE\u526A\u8D34\u677F\uFF0C\u8BF7\u4F7F\u7528\u952E\u76D8\u5FEB\u6377\u952E\u3002");
+          return;
+        }
+        if (!value) return;
+      }
+      if (!area.isConnected || area.value !== source || (area.dataset.chapter || "") !== target.chapterId || (area.dataset.volume || "") !== target.volumeId || area.dataset.writing !== target.field)
+        return;
+      area.focus();
+      if (action === "all") {
+        area.select();
+        return;
+      }
+      area.setRangeText(value, start, end, "end");
+      area.dispatchEvent(new Event("input", { bubbles: true }));
+    };
+    return /* @__PURE__ */ React.createElement(
+      "dialog",
+      {
+        className: "fic-write-menu",
+        ref,
+        onCancel: close,
+        onClick: (e) => {
+          if (e.target === ref.current) close();
+        }
+      },
+      /* @__PURE__ */ React.createElement("style", null, writing_default),
+      Object.entries({
+        write: "\u2726 \u4F7F\u7528 AI \u7F16\u5199\u6B63\u6587",
+        copy: "\u590D\u5236",
+        cut: "\u526A\u5207",
+        paste: "\u7C98\u8D34",
+        all: "\u5168\u9009"
+      }).map(([key, title]) => /* @__PURE__ */ React.createElement(Btn, { key, onClick: () => void edit(key) }, title))
+    );
+  }
+  var labels = { ready: "\u5DF2\u751F\u6210", missing: "\u672A\u751F\u6210", stale: "\u5F85\u66F4\u65B0", empty: "\u7A7A\u767D" };
+  function WritingPanel({ bookId, state, target, close, prepare, applied }) {
+    const ref = (0, import_react4.useRef)(null);
+    const controller = (0, import_react4.useRef)(null);
+    const [models, setModels] = (0, import_react4.useState)([]);
+    const [modelId, setModel] = (0, import_react4.useState)("");
+    const [chapterId, setChapter] = (0, import_react4.useState)(target?.chapterId || "");
+    const [requirements, setRequirements] = (0, import_react4.useState)("");
+    const [targetWords, setWords] = (0, import_react4.useState)(1e3);
+    const [preview, setPreview] = (0, import_react4.useState)(null);
+    const [rows, setRows] = (0, import_react4.useState)([]);
+    const [output, setOutput] = (0, import_react4.useState)("");
+    const [version, setVersion] = (0, import_react4.useState)("");
+    const [busy, setBusy] = (0, import_react4.useState)("\u52A0\u8F7D\u4E2D");
+    const [message, setMessage] = (0, import_react4.useState)("");
+    const [progress, setProgress] = (0, import_react4.useState)(0);
+    const [ready, setReady] = (0, import_react4.useState)(false);
+    const [total, setTotal] = (0, import_react4.useState)(0);
+    const outputRef = (0, import_react4.useRef)(null);
+    const follow = (0, import_react4.useRef)(true);
+    (0, import_react4.useEffect)(() => {
+      if (follow.current && outputRef.current) {
+        const section = outputRef.current.closest("section");
+        if (section) section.scrollTop = section.scrollHeight;
+      }
+    }, [output]);
+    const model = models.find((m) => m.id === modelId);
+    const chapter = state.chapters.find((c) => c.id === chapterId);
+    const volume = state.volumes.find((v) => v.id === target?.volumeId);
+    const chapters = new Map(state.chapters.map((c, index) => [c.id, { ...c, index }]));
+    const volumes = new Map(state.volumes.map((v) => [v.id, v.title || "\u672A\u547D\u540D\u5377"]));
+    const title = (id) => chapters.get(id)?.title || "\u672A\u547D\u540D\u7AE0\u8282";
+    const selection = target && {
+      bookId,
+      chapterId,
+      field: target.field,
+      volumeId: target.volumeId,
+      start: target.start,
+      end: target.end,
+      selection: target.selection,
+      source: target.source
+    };
+    const payload = { ...selection, modelId, requirements, targetWords, expected: model?.baseURL };
+    (0, import_react4.useEffect)(() => {
+      const dialog = ref.current;
+      dialog.showModal();
+      let disposed = false;
+      void (async () => {
+        try {
+          await prepare();
+          if (disposed) return;
+          setReady(true);
+          const list = await ai("models");
+          if (disposed) return;
+          setModels(list.models);
+          setModel(list.defaultId || list.models[0]?.id || "");
+        } catch (e) {
+          if (!disposed) setMessage(errorMessage(e));
+        } finally {
+          if (!disposed) setBusy("");
+        }
+      })();
+      return () => {
+        disposed = true;
+        controller.current?.abort();
+        dialog.close();
+      };
+    }, []);
+    const summaries = async (signal) => {
+      const result = await ai(
+        "summaries?bookId=" + encodeURIComponent(bookId) + "&modelId=" + encodeURIComponent(modelId),
+        void 0,
+        signal
+      );
+      if (!signal?.aborted) setRows(result.summaries);
+      return result.summaries;
+    };
+    (0, import_react4.useEffect)(() => {
+      if (!ready || target) return;
+      const request3 = new AbortController();
+      setRows([]);
+      void summaries(request3.signal).catch((e) => {
+        if (!request3.signal.aborted) setMessage(errorMessage(e));
+      });
+      return () => request3.abort();
+    }, [ready, modelId]);
+    const [revision, setRevision] = (0, import_react4.useState)(0);
+    const [warning, setWarning] = (0, import_react4.useState)("");
+    (0, import_react4.useEffect)(() => {
+      setPreview(null);
+      setWarning("");
+      if (!target || !ready || !model || !chapter) return;
+      const request3 = new AbortController();
+      const timer = setTimeout(async () => {
+        try {
+          const result = await ai("context", payload, request3.signal);
+          if (!request3.signal.aborted) setPreview(result);
+        } catch (e) {
+          if (!request3.signal.aborted) setWarning(errorMessage(e));
+        }
+      }, 300);
+      return () => {
+        clearTimeout(timer);
+        request3.abort();
+      };
+    }, [ready, modelId, chapterId, requirements, targetWords, revision]);
+    async function run(label, fn) {
+      if (controller.current) return;
+      const request3 = new AbortController();
+      controller.current = request3;
+      setMessage("");
+      setBusy(label);
+      setProgress(0);
+      setTotal(0);
+      try {
+        await fn(request3.signal);
+        if (request3.signal.aborted) setMessage("\u5DF2\u505C\u6B62\u751F\u6210");
+      } catch (e) {
+        setMessage(request3.signal.aborted ? "\u5DF2\u505C\u6B62\u751F\u6210" : errorMessage(e));
+      } finally {
+        controller.current = null;
+        setBusy("");
+      }
+    }
+    function generate(ids) {
+      if (!model || !ids.length) return;
+      void run("\u751F\u6210\u6458\u8981", async (signal) => {
+        const entries = (await summaries(signal)).filter(
+          (row) => ids.includes(row.chapterId) && row.status !== "empty"
+        );
+        const calls = entries.reduce((sum, row) => sum + (row.calls || 1), 0);
+        signal.throwIfAborted();
+        if (!entries.length || !window.confirm(
+          `\u5C06\u628A ${entries.length} \u7AE0\u6B63\u6587\u53D1\u9001\u5230 ${model.baseURL} \u751F\u6210\u6458\u8981\uFF0C\u9884\u8BA1 ${calls} \u6B21\u8BF7\u6C42\uFF0C\u53EF\u80FD\u4EA7\u751F\u8D39\u7528\u3002\u786E\u8BA4\u7EE7\u7EED\uFF1F`
+        ))
+          return;
+        setTotal(entries.length);
+        try {
+          await job(
+            "summaries/generate",
+            { bookId, chapterIds: entries.map((x) => x.chapterId), modelId, expected: model.baseURL },
+            signal,
+            (event) => {
+              if (event.completed) setProgress(event.completed);
+            }
+          );
+          setMessage("\u6458\u8981\u5DF2\u66F4\u65B0");
+        } finally {
+          if (target) setRevision((x) => x + 1);
+          else await summaries();
+        }
+      });
+    }
+    function write() {
+      if (!preview) return;
+      void run("\u751F\u6210\u6B63\u6587", async (signal) => {
+        follow.current = true;
+        setVersion(preview.version);
+        setOutput("");
+        await job(
+          "write",
+          { ...payload, version: preview.version, previewHash: preview.previewHash },
+          signal,
+          (event) => {
+            if (event.text) setOutput((prev) => prev + event.text);
+          }
+        );
+        setMessage("\u751F\u6210\u5B8C\u6210\uFF0C\u8BF7\u786E\u8BA4\u540E\u5199\u5165\u3002");
+      });
+    }
+    function apply(mode) {
+      void run("\u5199\u5165\u4E2D", async () => {
+        const result = await ai("apply", { ...selection, version, mode, text: output });
+        await applied(chapterId, result.words);
+        close();
+      });
+    }
+    function settings() {
+      if (!document.querySelector("[data-fiction-ai-settings]")) {
+        setMessage("\u8BF7\u5148\u5B89\u88C5 AI \u6A21\u578B\u914D\u7F6E\u6A21\u5757\u3002");
+        return;
+      }
+      ref.current?.close();
+      close();
+      window.dispatchEvent(new Event("fiction-open-ai-settings"));
+    }
+    const stale = rows.filter((x) => x.status === "stale");
+    const missing = rows.filter((x) => x.status === "missing");
+    const stop = busy.startsWith("\u751F\u6210");
+    const disabled = !!busy;
+    return /* @__PURE__ */ React.createElement(
+      "dialog",
+      {
+        className: "fic-writing",
+        "aria-label": target ? "AI \u7F16\u5199\u6B63\u6587" : "\u7AE0\u8282\u6458\u8981\u7BA1\u7406",
+        ref,
+        onCancel: (e) => {
+          e.preventDefault();
+          if (busy !== "\u5199\u5165\u4E2D") close();
+        }
+      },
+      /* @__PURE__ */ React.createElement("style", null, writing_default),
+      /* @__PURE__ */ React.createElement("header", null, /* @__PURE__ */ React.createElement("strong", null, target ? "\u2726 AI \u7F16\u5199\u6B63\u6587" : "\u7AE0\u8282\u6458\u8981\u7BA1\u7406"), /* @__PURE__ */ React.createElement(Btn, { disabled: busy === "\u5199\u5165\u4E2D", onClick: close }, "\u5173\u95ED")),
+      /* @__PURE__ */ React.createElement(
+        "section",
+        {
+          onScroll: (event) => {
+            const el = event.currentTarget;
+            follow.current = el.scrollTop + el.clientHeight >= el.scrollHeight - 35;
+          }
+        },
+        /* @__PURE__ */ React.createElement("div", { className: "fic-hint" }, "\u300A", state.meta.title, "\u300B", volume?.title, " ", chapter && " \xB7 \u7B2C" + (state.chapters.indexOf(chapter) + 1) + "\u7AE0 " + title(chapterId), " ", target && " \xB7 " + fields[target.field] + " \u7B2C " + (Array.from(target.source.slice(0, target.start)).length + 1) + " \u5B57\u9644\u8FD1"),
+        target?.field === "volume" && /* @__PURE__ */ React.createElement("label", null, "\u672C\u5377\u76EE\u6807\u7AE0\u8282", /* @__PURE__ */ React.createElement(
+          "select",
+          {
+            className: "fic-select",
+            value: chapterId,
+            disabled: disabled || !!output,
+            onChange: (e) => setChapter(e.target.value)
+          },
+          /* @__PURE__ */ React.createElement("option", { value: "" }, "\u8BF7\u9009\u62E9\u672C\u5377\u7AE0\u8282"),
+          state.chapters.filter((c) => c.volumeId === target.volumeId).map((c) => /* @__PURE__ */ React.createElement("option", { key: c.id, value: c.id }, title(c.id)))
+        ), !state.chapters.some((c) => c.volumeId === target.volumeId) && "\u8BF7\u5148\u5728\u672C\u5377\u6DFB\u52A0\u7AE0\u8282\u3002"),
+        models.length ? /* @__PURE__ */ React.createElement("label", null, "\u4F7F\u7528\u6A21\u578B", /* @__PURE__ */ React.createElement(
+          "select",
+          {
+            className: "fic-select",
+            value: modelId,
+            disabled,
+            onChange: (e) => setModel(e.target.value)
+          },
+          models.map((m) => /* @__PURE__ */ React.createElement("option", { value: m.id, key: m.id }, m.name, " \xB7 ", m.model))
+        ), /* @__PURE__ */ React.createElement("span", { className: "fic-hint" }, "\u4EC5\u5411 ", model?.baseURL, " \u53D1\u9001\u751F\u6210\u6240\u9700\u5185\u5BB9")) : ready && !disabled && /* @__PURE__ */ React.createElement(Btn, { tone: "line", onClick: settings }, "\u524D\u5F80 AI \u8BBE\u7F6E"),
+        target ? /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", null, "\u5DF2\u9009\u5185\u5BB9", /* @__PURE__ */ React.createElement("pre", null, target.selection)), /* @__PURE__ */ React.createElement("label", null, "\u5199\u4F5C\u8981\u6C42\uFF08\u53EF\u9009\uFF09", /* @__PURE__ */ React.createElement(
+          "textarea",
+          {
+            disabled,
+            className: "fic-area",
+            rows: 2,
+            value: requirements,
+            onChange: (e) => setRequirements(e.target.value),
+            placeholder: "\u4F8B\u5982\uFF0C\u5EF6\u7EED\u4EBA\u7269\u89C6\u89D2\uFF0C\u589E\u52A0\u52A8\u4F5C\u4E0E\u5BF9\u767D"
+          }
+        )), /* @__PURE__ */ React.createElement("label", null, "\u76EE\u6807\u5B57\u6570", /* @__PURE__ */ React.createElement(
+          "input",
+          {
+            disabled,
+            className: "fic-input",
+            type: "number",
+            min: "1",
+            value: targetWords || "",
+            onChange: (e) => setWords(Number(e.target.value))
+          }
+        )), ready && model && chapter && !preview && !warning && /* @__PURE__ */ React.createElement("span", { className: "fic-hint" }, "\u6574\u7406\u4E0A\u4E0B\u6587\u4E2D\u2026"), warning && /* @__PURE__ */ React.createElement("div", { className: "fic-error-text" }, warning), preview && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("details", null, /* @__PURE__ */ React.createElement("summary", null, "\u67E5\u770B\u5C06\u53D1\u9001\u7684\u4E0A\u4E0B\u6587"), /* @__PURE__ */ React.createElement(Btn, { disabled, onClick: () => setRevision((n) => n + 1) }, "\u5237\u65B0\u9884\u89C8"), /* @__PURE__ */ React.createElement("pre", null, preview.input)), !!preview.missing.length && /* @__PURE__ */ React.createElement("div", null, "\u6458\u8981\u7F3A\u5931\u6216\u8FC7\u671F\uFF1A", preview.missing.map(title).join("\u3001"), "\u3002\u53EF\u8DF3\u8FC7\uFF0C\u76F4\u63A5\u751F\u6210\u6B63\u6587\u3002", /* @__PURE__ */ React.createElement(Btn, { disabled, onClick: () => generate(preview.missing) }, "\u8865\u9F50\u6458\u8981"))), output && /* @__PURE__ */ React.createElement("div", null, "\u9884\u89C8 \xB7 ", countWords(output), " \u5B57", /* @__PURE__ */ React.createElement("pre", { ref: outputRef, className: "fic-write-output" }, output))) : /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", null, "\u5168\u4E66 ", state.chapters.length, " \u7AE0 \xB7 \u5DF2\u751F\u6210 ", rows.filter((x) => x.status === "ready").length, " \xB7 \u5F85\u66F4\u65B0 ", stale.length, " \xB7 \u672A\u751F\u6210 ", missing.length), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement(
+          Btn,
+          {
+            tone: "primary",
+            disabled: !model || disabled || !missing.length && !stale.length,
+            onClick: () => generate([...missing, ...stale].map((x) => x.chapterId))
+          },
+          "\u8865\u9F50\u5168\u4E66\u6458\u8981"
+        ), /* @__PURE__ */ React.createElement(
+          Btn,
+          {
+            disabled: !model || disabled || !stale.length,
+            onClick: () => generate(stale.map((x) => x.chapterId))
+          },
+          "\u66F4\u65B0\u8FC7\u671F\u6458\u8981"
+        )), rows.map((row, i) => {
+          const item = chapters.get(row.chapterId);
+          const group = item?.volumeId;
+          return /* @__PURE__ */ React.createElement("div", { key: row.chapterId }, (i === 0 || group !== chapters.get(rows[i - 1].chapterId)?.volumeId) && /* @__PURE__ */ React.createElement("strong", null, volumes.get(group || "") || "\u672A\u5F52\u5377"), /* @__PURE__ */ React.createElement("div", { className: "fic-summary-row" }, /* @__PURE__ */ React.createElement("details", null, /* @__PURE__ */ React.createElement("summary", null, "\u7B2C ", (item?.index ?? i) + 1, " \u7AE0 \xB7 ", title(row.chapterId), " \xB7 ", labels[row.status]), row.summary && /* @__PURE__ */ React.createElement("pre", null, [
+            row.summary,
+            row.events?.length ? "\u3010\u4E8B\u4EF6\u3011" : "",
+            ...row.events || [],
+            row.characters?.length ? "\u3010\u4EBA\u7269\u53D8\u5316\u3011" : "",
+            ...row.characters || [],
+            row.foreshadowing?.length ? "\u3010\u4F0F\u7B14\u3011" : "",
+            ...row.foreshadowing || [],
+            row.ending && "\u3010\u7ED3\u5C3E\u3011" + row.ending
+          ].filter(Boolean).join("\n"))), row.status !== "empty" && /* @__PURE__ */ React.createElement(Btn, { size: "sm", disabled: !model || disabled, onClick: () => generate([row.chapterId]) }, row.summary ? "\u91CD\u65B0\u751F\u6210" : "\u751F\u6210")));
+        }))
+      ),
+      /* @__PURE__ */ React.createElement("footer", null, /* @__PURE__ */ React.createElement("span", { role: "status" }, busy || message, busy === "\u751F\u6210\u6458\u8981" && total > 0 && /* @__PURE__ */ React.createElement(React.Fragment, null, " ", "\xB7 ", progress, " / ", total, " \u7AE0 ", /* @__PURE__ */ React.createElement("progress", { max: total, value: progress }))), stop && /* @__PURE__ */ React.createElement(Btn, { tone: "line", onClick: () => controller.current?.abort() }, "\u505C\u6B62\u751F\u6210"), target && !disabled && /* @__PURE__ */ React.createElement(React.Fragment, null, output && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(Btn, { onClick: async () => setMessage(await copyText(output) ? "\u5DF2\u590D\u5236" : "\u590D\u5236\u5931\u8D25") }, "\u590D\u5236"), target.field === "text" ? /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(Btn, { tone: "line", onClick: () => apply("replace") }, "\u66FF\u6362\u9009\u533A"), /* @__PURE__ */ React.createElement(Btn, { tone: "line", onClick: () => apply("insert") }, "\u63D2\u5165\u9009\u533A\u4E4B\u540E")) : /* @__PURE__ */ React.createElement(Btn, { tone: "line", onClick: () => apply("append") }, "\u8FFD\u52A0\u5230\u7AE0\u8282\u6B63\u6587")), /* @__PURE__ */ React.createElement(Btn, { tone: "primary", disabled: !preview || targetWords < 1, onClick: write }, output ? "\u91CD\u65B0\u751F\u6210" : "\u5F00\u59CB\u751F\u6210")))
+    );
   }
 
   // src/client/components/magicui/shine-border.tsx
@@ -1451,13 +1916,13 @@ ${ruleItem.text || ""}
   }
 
   // src/client/components/magicui/dot-pattern.tsx
-  var import_react4 = __require("react");
+  var import_react5 = __require("react");
   function DotPattern({
     width = 18,
     height = 18,
     radius = 1
   }) {
-    const id = `fiction-dots-${(0, import_react4.useId)()}`;
+    const id = `fiction-dots-${(0, import_react5.useId)()}`;
     return /* @__PURE__ */ React.createElement("svg", { className: "fic-dot-pattern", "aria-hidden": "true", focusable: "false" }, /* @__PURE__ */ React.createElement("defs", null, /* @__PURE__ */ React.createElement("pattern", { id, width, height, patternUnits: "userSpaceOnUse" }, /* @__PURE__ */ React.createElement("circle", { cx: width / 2, cy: height / 2, r: radius, fill: "currentColor" }))), /* @__PURE__ */ React.createElement("rect", { width: "100%", height: "100%", fill: `url(#${id})` }));
   }
 
@@ -1572,7 +2037,7 @@ ${ruleItem.text || ""}
   }
 
   // src/client/features/outline.tsx
-  var import_react5 = __require("react");
+  var import_react6 = __require("react");
   var volumeGroup = (volumeId) => volumeId ? `volume-${volumeId}` : "loose";
   function Outline({
     state,
@@ -1583,9 +2048,9 @@ ${ruleItem.text || ""}
     focus
   }) {
     const { byVolume, loose } = chapterGroups(state);
-    const directoryId = (0, import_react5.useId)();
-    const [collapsed, setCollapsed] = (0, import_react5.useState)(() => /* @__PURE__ */ new Set());
-    const [sel, setSel] = (0, import_react5.useState)(() => {
+    const directoryId = (0, import_react6.useId)();
+    const [collapsed, setCollapsed] = (0, import_react6.useState)(() => /* @__PURE__ */ new Set());
+    const [sel, setSel] = (0, import_react6.useState)(() => {
       if (focus?.id && (focus.entity === "volume" || focus.entity === "chapter"))
         return { type: focus.entity, id: focus.id };
       const first = state.volumes[0];
@@ -1593,11 +2058,11 @@ ${ruleItem.text || ""}
     });
     const focusedChapter = focus?.entity === "chapter" ? itemOf(state, "chapter", focus.id) : null;
     const focusedGroup = focusedChapter ? volumeGroup(focusedChapter.volumeId) : null;
-    (0, import_react5.useEffect)(() => {
+    (0, import_react6.useEffect)(() => {
       if (focus?.entity === "volume" || focus?.entity === "chapter")
         setSel({ type: focus.entity, id: focus.id });
     }, [focus]);
-    (0, import_react5.useEffect)(() => {
+    (0, import_react6.useEffect)(() => {
       if (focusedGroup) expandGroup(focusedGroup);
     }, [focus, focusedGroup]);
     function expandGroup(group) {
@@ -1768,6 +2233,7 @@ ${ruleItem.text || ""}
         Area,
         {
           rows: 4,
+          writing: { field: "summary", chapter: selectedChapter.id, volume: selectedChapter.volumeId },
           value: selectedChapter.summary,
           placeholder: "\u4E09\u5230\u4E94\u53E5\u8BDD\u8BF4\u6E05\u8FD9\u4E00\u7AE0\u7684\u4E8B\u4EF6\u4E0E\u7ED3\u679C\u3002",
           onChange: (value) => update("chapter", selectedChapter.id, { summary: value })
@@ -1776,6 +2242,7 @@ ${ruleItem.text || ""}
         Area,
         {
           rows: 6,
+          writing: { field: "beats", chapter: selectedChapter.id, volume: selectedChapter.volumeId },
           value: selectedChapter.beats,
           placeholder: "1. \u4E3B\u89D2\u8FDB\u5165\u574A\u5E02\uFF0C\u60F3\u6362\u7075\u77F3\n2. \u644A\u4E3B\u8BA4\u51FA\u4ED6\u7684\u5251\uFF0C\u51B2\u7A81\u8D77\n3. \u6709\u4EBA\u66FF\u4ED6\u89E3\u56F4\uFF0C\u4F46\u7D22\u8981\u4E00\u4E2A\u4EBA\u60C5",
           onChange: (value) => update("chapter", selectedChapter.id, { beats: value })
@@ -1784,6 +2251,7 @@ ${ruleItem.text || ""}
         Area,
         {
           rows: 3,
+          writing: { field: "hook", chapter: selectedChapter.id, volume: selectedChapter.volumeId },
           value: selectedChapter.hook,
           placeholder: "\u8FD9\u4E00\u7AE0\u6700\u540E\u4E00\u53E5\u7559\u4E0B\u7684\u95EE\u9898\u3001\u5371\u673A\u6216\u53CD\u5E38\u3002",
           onChange: (value) => update("chapter", selectedChapter.id, { hook: value })
@@ -1853,6 +2321,7 @@ ${ruleItem.text || ""}
         Area,
         {
           rows: 8,
+          writing: { field: "volume", volume: selectedVolume.id },
           value: selectedVolume.summary,
           placeholder: "\u5377\u4E00\uFF1A\u4E3B\u89D2\u4E3A\u6551\u59B9\u59B9\u8FDB\u5165\u5B97\u95E8\uFF0C\u76EE\u6807\u662F\u62FF\u5230\u5185\u95E8\u8D44\u683C\uFF1B\u963B\u788D\u662F\u7075\u6839\u88AB\u9A8C\u4E3A\u5E9F\uFF1B\u8F6C\u6298\u662F\u53D1\u73B0\u957F\u8001\u9700\u8981\u4E00\u4E2A\u300C\u5E9F\u4EBA\u300D\u53BB\u8BD5\u4E00\u5904\u79D8\u5883\uFF1B\u4EE3\u4EF7\u662F\u7B7E\u4E0B\u751F\u6B7B\u5951\u3002",
           onChange: (value) => update("volume", selectedVolume.id, { summary: value })
@@ -1874,7 +2343,7 @@ ${ruleItem.text || ""}
   }
 
   // src/client/features/characters.tsx
-  var import_react6 = __require("react");
+  var import_react7 = __require("react");
   function Characters({
     state,
     update,
@@ -1882,14 +2351,14 @@ ${ruleItem.text || ""}
     remove,
     focus
   }) {
-    const [query, setQuery] = (0, import_react6.useState)("");
-    const [sel, setSel] = (0, import_react6.useState)(
+    const [query, setQuery] = (0, import_react7.useState)("");
+    const [sel, setSel] = (0, import_react7.useState)(
       () => focus?.entity === "character" ? focus.id : state.characters[0]?.id ?? null
     );
-    (0, import_react6.useEffect)(() => {
+    (0, import_react7.useEffect)(() => {
       if (focus?.entity === "character") setSel(focus.id);
     }, [focus]);
-    (0, import_react6.useEffect)(() => {
+    (0, import_react7.useEffect)(() => {
       if (!itemOf(state, "character", sel)) setSel(state.characters[0]?.id ?? null);
     }, [state, sel]);
     const character = itemOf(state, "character", sel);
@@ -2055,7 +2524,7 @@ ${ruleItem.text || ""}
   }
 
   // src/client/features/instances.tsx
-  var import_react7 = __require("react");
+  var import_react8 = __require("react");
   function Instances({
     state,
     update,
@@ -2063,15 +2532,15 @@ ${ruleItem.text || ""}
     remove,
     focus
   }) {
-    const [sel, setSel] = (0, import_react7.useState)(
+    const [sel, setSel] = (0, import_react8.useState)(
       () => focus?.entity === "instance" ? focus.id : state.instances[0]?.id ?? null
     );
-    const [filter, setFilter] = (0, import_react7.useState)("\u5168\u90E8");
-    const [query, setQuery] = (0, import_react7.useState)("");
-    (0, import_react7.useEffect)(() => {
+    const [filter, setFilter] = (0, import_react8.useState)("\u5168\u90E8");
+    const [query, setQuery] = (0, import_react8.useState)("");
+    (0, import_react8.useEffect)(() => {
       if (focus?.entity === "instance") setSel(focus.id);
     }, [focus]);
-    (0, import_react7.useEffect)(() => {
+    (0, import_react8.useEffect)(() => {
       if (!itemOf(state, "instance", sel)) setSel(state.instances[0]?.id ?? null);
     }, [state, sel]);
     const instance = itemOf(state, "instance", sel);
@@ -2279,7 +2748,7 @@ ${ruleItem.text || ""}
   }
 
   // src/client/features/factions.tsx
-  var import_react8 = __require("react");
+  var import_react9 = __require("react");
   function Factions({
     state,
     update,
@@ -2287,14 +2756,14 @@ ${ruleItem.text || ""}
     remove,
     focus
   }) {
-    const [sel, setSel] = (0, import_react8.useState)(
+    const [sel, setSel] = (0, import_react9.useState)(
       () => focus?.entity === "faction" ? focus.id : state.factions[0]?.id ?? null
     );
-    const [query, setQuery] = (0, import_react8.useState)("");
-    (0, import_react8.useEffect)(() => {
+    const [query, setQuery] = (0, import_react9.useState)("");
+    (0, import_react9.useEffect)(() => {
       if (focus?.entity === "faction") setSel(focus.id);
     }, [focus]);
-    (0, import_react8.useEffect)(() => {
+    (0, import_react9.useEffect)(() => {
       if (!itemOf(state, "faction", sel)) setSel(state.factions[0]?.id ?? null);
     }, [state, sel]);
     const faction = itemOf(state, "faction", sel);
@@ -2435,7 +2904,7 @@ ${ruleItem.text || ""}
   }
 
   // src/client/features/threads.tsx
-  var import_react9 = __require("react");
+  var import_react10 = __require("react");
   function Threads({
     state,
     update,
@@ -2443,15 +2912,15 @@ ${ruleItem.text || ""}
     remove,
     focus
   }) {
-    const [sel, setSel] = (0, import_react9.useState)(
+    const [sel, setSel] = (0, import_react10.useState)(
       () => focus?.entity === "thread" ? focus.id : state.threads[0]?.id ?? null
     );
-    const [filter, setFilter] = (0, import_react9.useState)("\u5168\u90E8");
-    const [query, setQuery] = (0, import_react9.useState)("");
-    (0, import_react9.useEffect)(() => {
+    const [filter, setFilter] = (0, import_react10.useState)("\u5168\u90E8");
+    const [query, setQuery] = (0, import_react10.useState)("");
+    (0, import_react10.useEffect)(() => {
       if (focus?.entity === "thread") setSel(focus.id);
     }, [focus]);
-    (0, import_react9.useEffect)(() => {
+    (0, import_react10.useEffect)(() => {
       if (!itemOf(state, "thread", sel)) setSel(state.threads[0]?.id ?? null);
     }, [state, sel]);
     const thread = itemOf(state, "thread", sel);
@@ -2941,7 +3410,7 @@ ${ruleItem.text || ""}
   }
 
   // src/client/features/shelf.tsx
-  var import_react10 = __require("react");
+  var import_react11 = __require("react");
   function timeAgo(iso) {
     const time = new Date(iso ?? "").getTime();
     if (!Number.isFinite(time)) return "";
@@ -2953,11 +3422,11 @@ ${ruleItem.text || ""}
     return new Date(time).toLocaleDateString("zh-CN");
   }
   function FirstRun({ onCreate, onImport, creating, error }) {
-    const [title, setTitle] = (0, import_react10.useState)("");
-    const [genre, setGenre] = (0, import_react10.useState)("");
-    const [target, setTarget] = (0, import_react10.useState)(12e5);
-    const [busy, setBusy] = (0, import_react10.useState)(false);
-    const [localError, setLocalError] = (0, import_react10.useState)("");
+    const [title, setTitle] = (0, import_react11.useState)("");
+    const [genre, setGenre] = (0, import_react11.useState)("");
+    const [target, setTarget] = (0, import_react11.useState)(12e5);
+    const [busy, setBusy] = (0, import_react11.useState)(false);
+    const [localError, setLocalError] = (0, import_react11.useState)("");
     const submit = async () => {
       if (busy) return;
       setBusy(true);
@@ -2999,10 +3468,10 @@ ${ruleItem.text || ""}
     onRemoveCover,
     busy
   }) {
-    const [creating, setCreating] = (0, import_react10.useState)(false);
-    const [submitting, setSubmitting] = (0, import_react10.useState)(false);
-    const [title, setTitle] = (0, import_react10.useState)("");
-    const [genre, setGenre] = (0, import_react10.useState)("");
+    const [creating, setCreating] = (0, import_react11.useState)(false);
+    const [submitting, setSubmitting] = (0, import_react11.useState)(false);
+    const [title, setTitle] = (0, import_react11.useState)("");
+    const [genre, setGenre] = (0, import_react11.useState)("");
     const books = library?.books ?? [];
     const liveSummary = (book) => {
       if (book.id !== bookId || !state) return book;
@@ -3064,13 +3533,13 @@ ${ruleItem.text || ""}
     onCover,
     onRemoveCover
   }) {
-    const [editing, setEditing] = (0, import_react10.useState)(false);
-    const [draft, setDraft] = (0, import_react10.useState)(book.title);
-    const [broken, setBroken] = (0, import_react10.useState)(false);
-    const editingRef = (0, import_react10.useRef)(false);
-    const fileRef = (0, import_react10.useRef)(null);
-    const [coverUrl, setCoverUrl] = (0, import_react10.useState)("");
-    (0, import_react10.useEffect)(() => {
+    const [editing, setEditing] = (0, import_react11.useState)(false);
+    const [draft, setDraft] = (0, import_react11.useState)(book.title);
+    const [broken, setBroken] = (0, import_react11.useState)(false);
+    const editingRef = (0, import_react11.useRef)(false);
+    const fileRef = (0, import_react11.useRef)(null);
+    const [coverUrl, setCoverUrl] = (0, import_react11.useState)("");
+    (0, import_react11.useEffect)(() => {
       let active2 = true;
       setBroken(false);
       setCoverUrl("");
@@ -3159,10 +3628,10 @@ ${ruleItem.text || ""}
   }
 
   // src/client/features/content.tsx
-  var import_react11 = __require("react");
+  var import_react12 = __require("react");
   function ChapterGroup({ title, count, active, children }) {
-    const [expanded, setExpanded] = (0, import_react11.useState)(active);
-    const groupId = (0, import_react11.useId)();
+    const [expanded, setExpanded] = (0, import_react12.useState)(active);
+    const groupId = (0, import_react12.useId)();
     return /* @__PURE__ */ React.createElement("div", { className: "fic-volume-block" }, /* @__PURE__ */ React.createElement(
       "button",
       {
@@ -3188,27 +3657,27 @@ ${ruleItem.text || ""}
     const contextColumn = useColumnWidth("chapter-context", 300, 200, 480);
     const flat = state.chapters;
     const { byVolume, loose } = chapterGroups(state);
-    const [sel, setSel] = (0, import_react11.useState)(() => flat[0]?.id ?? null);
-    const [text, setText] = (0, import_react11.useState)("");
-    const [loading, setLoading] = (0, import_react11.useState)(false);
-    const [saving, setSaving] = (0, import_react11.useState)(false);
-    const [status, setStatus] = (0, import_react11.useState)("");
-    const [error, setError] = (0, import_react11.useState)("");
-    const [copied, setCopied] = (0, import_react11.useState)(false);
-    const timer = (0, import_react11.useRef)(null);
-    const writeQueue = (0, import_react11.useRef)(Promise.resolve(true));
-    const latest = (0, import_react11.useRef)({
+    const [sel, setSel] = (0, import_react12.useState)(() => flat[0]?.id ?? null);
+    const [text, setText] = (0, import_react12.useState)("");
+    const [loading, setLoading] = (0, import_react12.useState)(false);
+    const [saving, setSaving] = (0, import_react12.useState)(false);
+    const [status, setStatus] = (0, import_react12.useState)("");
+    const [error, setError] = (0, import_react12.useState)("");
+    const [copied, setCopied] = (0, import_react12.useState)(false);
+    const timer = (0, import_react12.useRef)(null);
+    const writeQueue = (0, import_react12.useRef)(Promise.resolve(true));
+    const latest = (0, import_react12.useRef)({
       bookId,
       chapterId: null,
       text: "",
       dirty: false
     });
     const chapter = itemOf(state, "chapter", sel);
-    (0, import_react11.useEffect)(() => {
+    (0, import_react12.useEffect)(() => {
       if (sel && !itemOf(state, "chapter", sel)) setSel(state.chapters[0]?.id ?? null);
     }, [state, sel]);
     const liveWords = countWords(text);
-    const flush = (0, import_react11.useCallback)(() => {
+    const flush = (0, import_react12.useCallback)(() => {
       const save = async () => {
         const current = latest.current;
         if (!current.chapterId || !current.dirty) return true;
@@ -3238,7 +3707,7 @@ ${ruleItem.text || ""}
       writeQueue.current = result.catch(() => false);
       return result;
     }, [setChapterWords]);
-    (0, import_react11.useEffect)(() => {
+    (0, import_react12.useEffect)(() => {
       refreshEditor.current = async () => {
         if (!await flush()) return false;
         if (!sel) return true;
@@ -3262,7 +3731,7 @@ ${ruleItem.text || ""}
         refreshEditor.current = null;
       };
     }, [bookId, sel, flush, refreshEditor]);
-    (0, import_react11.useEffect)(() => {
+    (0, import_react12.useEffect)(() => {
       if (!sel) {
         setText("");
         latest.current = { bookId, chapterId: null, text: "", dirty: false };
@@ -3287,7 +3756,7 @@ ${ruleItem.text || ""}
         cancelled = true;
       };
     }, [bookId, sel]);
-    (0, import_react11.useEffect)(
+    (0, import_react12.useEffect)(
       () => () => {
         if (timer.current) clearTimeout(timer.current);
         const current = latest.current;
@@ -3404,6 +3873,9 @@ ${chapter.beats}` : "",
         "textarea",
         {
           className: "fic-manuscript",
+          "data-writing": "text",
+          "data-chapter": chapter?.id,
+          "data-volume": chapter?.volumeId,
           value: text,
           placeholder: "\u4ECE\u8FD9\u91CC\u5F00\u59CB\u5199\u3002\u6216\u8005\u70B9\u4E0A\u65B9\u300C\u590D\u5236\u5199\u4F5C\u6307\u4EE4\u300D\uFF0C\u628A\u8FD9\u4E00\u7AE0\u4EA4\u7ED9\u52A9\u624B\u8D77\u8349\u3002",
           onChange: (event) => change(event.target.value),
@@ -3969,32 +4441,36 @@ ${chapter.beats}` : "",
       setChapterWords,
       flushAll
     } = novel;
-    const [view, setView] = (0, import_react12.useState)("overview");
-    const [focus, setFocus] = (0, import_react12.useState)(null);
-    const [dir, setDir] = (0, import_react12.useState)("");
-    const fileRef = (0, import_react12.useRef)(null);
-    const refreshEditor = (0, import_react12.useRef)(null);
-    const previousBook = (0, import_react12.useRef)(null);
-    (0, import_react12.useEffect)(() => {
+    const [menu, setMenu] = (0, import_react13.useState)(null);
+    const [writing, setWriting] = (0, import_react13.useState)(null);
+    const [view, setView] = (0, import_react13.useState)("overview");
+    const [focus, setFocus] = (0, import_react13.useState)(null);
+    const [dir, setDir] = (0, import_react13.useState)("");
+    const fileRef = (0, import_react13.useRef)(null);
+    const refreshEditor = (0, import_react13.useRef)(null);
+    const previousBook = (0, import_react13.useRef)(null);
+    (0, import_react13.useEffect)(() => {
       apiGet("/api/health").then((health) => setDir(health.dir || "")).catch(() => {
       });
     }, []);
-    (0, import_react12.useEffect)(() => {
+    (0, import_react13.useEffect)(() => {
       if (previousBook.current && previousBook.current !== bookId) {
         setView((current) => current === "shelf" ? current : "overview");
         setFocus(null);
+        setWriting(null);
+        setMenu(null);
       }
       previousBook.current = bookId;
     }, [bookId]);
-    const go = (0, import_react12.useCallback)((next, entity, id) => {
+    const go = (0, import_react13.useCallback)((next, entity, id) => {
       setFocus(entity && id ? { entity, id } : null);
       setView(next);
     }, []);
-    const createVolume = (0, import_react12.useCallback)(() => {
+    const createVolume = (0, import_react13.useCallback)(() => {
       const id = add("volume", { title: "\u65B0\u7684\u4E00\u5377", status: "\u6784\u601D", summary: "", theme: "" });
       go("outline", "volume", id);
     }, [add, go]);
-    const doExport = (0, import_react12.useCallback)(async () => {
+    const doExport = (0, import_react13.useCallback)(async () => {
       if (!state) return;
       const name = (state.meta.title || "\u672A\u547D\u540D\u4F5C\u54C1").replace(/[\\/:*?"<>|]/g, "_");
       try {
@@ -4003,7 +4479,7 @@ ${chapter.beats}` : "",
         setError(`\u5BFC\u51FA\u5931\u8D25\uFF1A${errorMessage(cause)}`);
       }
     }, [state, setError]);
-    const doImport = (0, import_react12.useCallback)(
+    const doImport = (0, import_react13.useCallback)(
       (file) => {
         if (!file) return;
         const reader = new FileReader();
@@ -4028,7 +4504,7 @@ ${chapter.beats}` : "",
       await flushAll();
       await loadBook(bookId);
     };
-    const openShelf = (0, import_react12.useCallback)(() => go("shelf"), [go]);
+    const openShelf = (0, import_react13.useCallback)(() => go("shelf"), [go]);
     if (booting || !library) {
       return /* @__PURE__ */ React.createElement("div", { className: "fic-root" }, /* @__PURE__ */ React.createElement("style", null, workspaceStyles), /* @__PURE__ */ React.createElement("div", { className: "fic-loading" }, /* @__PURE__ */ React.createElement("p", { className: "fic-serif" }, "\u6B63\u5728\u6253\u5F00\u4E66\u67B6\u2026"), error ? /* @__PURE__ */ React.createElement("p", { className: "fic-error-text" }, error) : null, error ? /* @__PURE__ */ React.createElement(Btn, { tone: "line", onClick: () => void boot() }, "\u91CD\u8BD5") : null));
     }
@@ -4038,7 +4514,7 @@ ${chapter.beats}` : "",
         {
           error,
           creating: switching,
-          onCreate: (fields) => createBook(fields),
+          onCreate: (fields2) => createBook(fields2),
           onImport: () => fileRef.current?.click()
         }
       ), /* @__PURE__ */ React.createElement(
@@ -4176,10 +4652,30 @@ ${chapter.beats}` : "",
     const methodEntry = NAV.slice(-1).map(navButton);
     const shelfEntry = navButton({ key: "shelf", label: "\u4E66\u67B6", icon: "books" });
     const railFoot = /* @__PURE__ */ React.createElement("div", { className: "fic-rail-foot" }, dir ? /* @__PURE__ */ React.createElement("p", { className: "fic-dir", title: dir }, dir.replace(/^.*?\.dsh\//, "~/.dsh/")) : null, /* @__PURE__ */ React.createElement("p", { className: "fic-hint" }, `${library.books.length} \u672C\u4E66 \xB7 \u81EA\u52A8\u4FDD\u5B58`));
-    const rail = /* @__PURE__ */ React.createElement("nav", { className: "fic-rail", "aria-label": "\u5C0F\u8BF4\u5DE5\u4F5C\u53F0" }, /* @__PURE__ */ React.createElement("div", { className: "fic-nav-group" }, shelfEntry), /* @__PURE__ */ React.createElement("div", { className: "fic-nav-group" }, /* @__PURE__ */ React.createElement("span", { className: "fic-nav-heading" }, "\u5199\u4F5C"), writingNav), /* @__PURE__ */ React.createElement("div", { className: "fic-nav-group" }, /* @__PURE__ */ React.createElement("span", { className: "fic-nav-heading" }, "\u6545\u4E8B\u8D44\u6599"), planningNav), /* @__PURE__ */ React.createElement("div", { className: "fic-rail-spacer" }), methodEntry, railFoot);
-    const main = /* @__PURE__ */ React.createElement("main", { className: "fic-main" }, viewBody);
+    const rail = /* @__PURE__ */ React.createElement("nav", { className: "fic-rail", "aria-label": "\u5C0F\u8BF4\u5DE5\u4F5C\u53F0" }, /* @__PURE__ */ React.createElement("div", { className: "fic-nav-group" }, shelfEntry), /* @__PURE__ */ React.createElement("div", { className: "fic-nav-group" }, /* @__PURE__ */ React.createElement("span", { className: "fic-nav-heading" }, "\u5199\u4F5C"), writingNav, /* @__PURE__ */ React.createElement(Btn, { size: "sm", onClick: () => setWriting("summaries") }, "\u7AE0\u8282\u6458\u8981")), /* @__PURE__ */ React.createElement("div", { className: "fic-nav-group" }, /* @__PURE__ */ React.createElement("span", { className: "fic-nav-heading" }, "\u6545\u4E8B\u8D44\u6599"), planningNav), /* @__PURE__ */ React.createElement("div", { className: "fic-rail-spacer" }), methodEntry, railFoot);
+    const main = /* @__PURE__ */ React.createElement("main", { className: "fic-main", onContextMenu: (event) => {
+      const target = selectWritingText(event, bookId);
+      if (target) setMenu(target);
+    } }, viewBody);
     const body = /* @__PURE__ */ React.createElement("div", { className: "fic-body", style: { "--fic-rail-w": `${railColumn.width}px` } }, rail, /* @__PURE__ */ React.createElement(ColumnDivider, { column: railColumn, label: "\u4E3B\u5BFC\u822A\u5BBD\u5EA6", variant: "rail" }), main);
-    return /* @__PURE__ */ React.createElement("div", { className: "fic-root" }, /* @__PURE__ */ React.createElement("style", null, workspaceStyles), header, errorBar, body);
+    return /* @__PURE__ */ React.createElement("div", { className: "fic-root" }, /* @__PURE__ */ React.createElement("style", null, workspaceStyles), header, errorBar, body, menu && menu.bookId === bookId && /* @__PURE__ */ React.createElement(SelectionMenu, { target: menu, close: () => setMenu(null), write: () => setWriting(menu) }), writing && (writing === "summaries" || writing.bookId === bookId) && /* @__PURE__ */ React.createElement(
+      WritingPanel,
+      {
+        key: bookId,
+        bookId,
+        state,
+        target: writing === "summaries" ? null : writing,
+        close: () => setWriting(null),
+        prepare: async () => {
+          await novel.saveForWriting();
+          if (refreshEditor.current && !await refreshEditor.current()) throw new Error("\u8BF7\u5148\u786E\u8BA4\u6B63\u6587\u5DF2\u4FDD\u5B58\u3002");
+        },
+        applied: async (id, words) => {
+          setChapterWords(bookId, id, words);
+          if (refreshEditor.current && !await refreshEditor.current()) setError("\u5DF2\u5199\u5165\uFF0C\u8BF7\u91CD\u8BFB\u6B63\u6587\u3002");
+        }
+      }
+    ));
   }
 
   // src/client/entry.tsx

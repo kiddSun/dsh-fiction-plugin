@@ -126,3 +126,5 @@ export function download(name: string, text: string, type = 'text/markdown;chars
   anchor.remove()
   setTimeout(() => URL.revokeObjectURL(url), 2000)
 }
+
+export const writingAPI = API + '/api/ai/'

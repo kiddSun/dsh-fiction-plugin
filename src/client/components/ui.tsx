@@ -205,9 +205,17 @@ export function Area({
   rows = 3,
   onBlur,
   mono,
-}: TextControl<HTMLTextAreaElement> & { rows?: number; mono?: boolean }) {
+  writing,
+}: TextControl<HTMLTextAreaElement> & {
+  rows?: number
+  mono?: boolean
+  writing?: { field: string; chapter?: string; volume?: string }
+}) {
   return (
     <Textarea
+      data-writing={writing?.field}
+      data-chapter={writing?.chapter}
+      data-volume={writing?.volume}
       className={cx(mono && 'is-mono')}
       rows={rows}
       value={value ?? ''}

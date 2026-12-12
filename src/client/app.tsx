@@ -7,6 +7,7 @@ import { exportMarkdown } from './domain/export-markdown'
 import { errorMessage, apiGet, download } from './host/api'
 import { Icon, Btn } from './components/ui'
 import { useNovel } from './hooks/use-novel'
+import { WritingPanel, SelectionMenu, selectWritingText, WritingTarget } from './features/writing'
 import { Dashboard } from './features/dashboard'
 import { Outline } from './features/outline'
 import { Characters } from './features/characters'
@@ -69,6 +70,8 @@ export function App() {
     flushAll,
   } = novel
 
+  const [menu, setMenu] = useState<WritingTarget | null>(null)
+  const [writing, setWriting] = useState<WritingTarget | 'summaries' | null>(null)
   const [view, setView] = useState<View>('overview')
   const [focus, setFocus] = useState<Focus | null>(null)
   const [dir, setDir] = useState('')
@@ -86,6 +89,8 @@ export function App() {
     if (previousBook.current && previousBook.current !== bookId) {
       setView((current) => (current === 'shelf' ? current : 'overview'))
       setFocus(null)
+      setWriting(null)
+      setMenu(null)
     }
     previousBook.current = bookId
   }, [bookId])
@@ -372,6 +377,7 @@ export function App() {
       <div className="fic-nav-group">
         <span className="fic-nav-heading">写作</span>
         {writingNav}
+        <Btn size="sm" onClick={() => setWriting('summaries')}>章节摘要</Btn>
       </div>
       <div className="fic-nav-group">
         <span className="fic-nav-heading">故事资料</span>
@@ -382,7 +388,14 @@ export function App() {
       {railFoot}
     </nav>
   )
-  const main = <main className="fic-main">{viewBody}</main>
+  const main = (
+    <main className="fic-main" onContextMenu={(event) => {
+      const target = selectWritingText(event, bookId)
+      if (target) setMenu(target)
+    }}>
+      {viewBody}
+    </main>
+  )
   const body = (
     <div className="fic-body" style={{ '--fic-rail-w': `${railColumn.width}px` } as CSSProperties}>
       {rail}
@@ -397,6 +410,26 @@ export function App() {
       {header}
       {errorBar}
       {body}
+      {menu && menu.bookId === bookId && (
+        <SelectionMenu target={menu} close={() => setMenu(null)} write={() => setWriting(menu)} />
+      )}
+      {writing && (writing === 'summaries' || writing.bookId === bookId) && (
+        <WritingPanel
+          key={bookId}
+          bookId={bookId}
+          state={state}
+          target={writing === 'summaries' ? null : writing}
+          close={() => setWriting(null)}
+          prepare={async () => {
+            await novel.saveForWriting()
+            if (refreshEditor.current && !(await refreshEditor.current())) throw new Error('请先确认正文已保存。')
+          }}
+          applied={async (id, words) => {
+            setChapterWords(bookId, id, words)
+            if (refreshEditor.current && !(await refreshEditor.current())) setError('已写入，请重读正文。')
+          }}
+        />
+      )}
     </div>
   )
 }
