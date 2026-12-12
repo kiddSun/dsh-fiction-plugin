@@ -1,3 +1,4 @@
+import { modelRoute } from './lib/ai/models.js'
 import { homedir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { dshHomePath } from '@deepseek-ai/dsh-home-paths'
@@ -24,6 +25,9 @@ export function apply(ctx, config) {
   const dir = configured ? resolve(expandHome(configured)) : dshHomePath('fiction')
   const { handler, tools } = createWorkspace(dir, ctx.logger)
   ctx.effect(() => ctx.webServer.register({ kind: 'prefix', path: ROUTE, handler }), 'dsh-fiction: http api')
+  for (const endpoint of ['models', 'test']) {
+    ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: ROUTE + '/api/ai/' + endpoint, handler: modelRoute }), 'dsh-fiction: ai ' + endpoint)
+  }
   for (const tool of tools) {
     ctx.effect(() => ctx.tools.register(defineTool(tool)), `dsh-fiction: ${tool.name}`)
   }

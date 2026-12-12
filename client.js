@@ -132,7 +132,7 @@ var fictionClient = (() => {
   }
 
   // src/client/app.tsx
-  var import_react12 = __require("react");
+  var import_react13 = __require("react");
 
   // src/client/domain/novel.ts
   var uid = (prefix) => `${prefix}_${Math.random().toString(36).slice(2, 10)}`;
@@ -2778,6 +2778,175 @@ ${ruleItem.text || ""}
     return /* @__PURE__ */ React.createElement("div", { className: "fic-page fic-page-narrow" }, hero, metaSection, storyCore, realmsSection, rulesSection, timelineSection);
   }
 
+  // src/client/features/ai-settings.tsx
+  var import_react10 = __require("react");
+
+  // src/client/features/ai-settings.css
+  var ai_settings_default = ".fic-root .fic-config {\n  width: min(720px, 94vw);\n  max-height: 90vh;\n  background: var(--dsw-alias-bg-layer-1);\n  color: inherit;\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: 16px;\n  box-shadow: var(--fic-shadow);\n  padding: 0;\n  line-height: 1.55;\n  text-align: left;\n}\n.fic-config::backdrop {\n  background: #13102e66;\n}\n.fic-config header,\n.fic-config footer {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  flex-wrap: wrap;\n}\n.fic-config header {\n  padding: 14px 20px;\n  justify-content: space-between;\n  font-size: 16px;\n  border-bottom: 1px solid var(--dsw-alias-border-l1);\n}\n.fic-config fieldset {\n  display: grid;\n  grid-template-columns: minmax(130px, 28%) 1fr;\n  padding: 0;\n  margin: 0;\n  border: 0;\n  min-width: 0;\n}\n.fic-config aside,\n.fic-config section {\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n  min-width: 0;\n  padding: 20px;\n}\n.fic-config aside {\n  background: var(--dsw-alias-bg-base);\n  padding: 16px 10px;\n}\n.fic-config aside button {\n  overflow: hidden;\n  text-overflow: ellipsis;\n  display: block;\n  text-align: left;\n}\n.fic-config aside button[aria-pressed='true'] {\n  background: var(--dsw-alias-card-fill);\n  color: var(--dsw-alias-brand-primary);\n}\n.fic-config label {\n  display: block;\n  font-size: 13px;\n  min-width: 0;\n}\n.fic-config input:not([type='checkbox']),\n.fic-config select {\n  display: block;\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 7px;\n  background: var(--dsw-alias-bg-base);\n  color: inherit;\n  font: inherit;\n  padding: 8px 10px;\n  width: 100%;\n  margin-top: 4px;\n  outline-color: var(--dsw-alias-brand-primary);\n}\n.fic-config details > div {\n  display: grid;\n  grid-template-columns: 1fr 1fr;\n  gap: 8px;\n  margin-top: 6px;\n}\n.fic-config summary {\n  cursor: pointer;\n  color: var(--dsw-alias-brand-primary);\n}\n.fic-config p {\n  margin: 0;\n  color: var(--dsw-alias-label-tertiary);\n  font-size: 12px;\n}\n.fic-config footer {\n  justify-content: flex-end;\n}\n@media (max-width: 580px) {\n  .fic-config fieldset {\n    display: block;\n  }\n  .fic-config aside {\n    flex-direction: row;\n    flex-wrap: wrap;\n  }\n}\n";
+
+  // src/client/features/ai-settings.tsx
+  var endpoints = { openai: "https://api.openai.com/v1", anthropic: "https://api.anthropic.com" };
+  var params = {
+    temperature: "\u6E29\u5EA6",
+    maxTokens: "\u6700\u5927\u8F93\u51FA Token",
+    contextWindow: "\u4E0A\u4E0B\u6587\u7A97\u53E3",
+    timeout: "\u8D85\u65F6\uFF08\u79D2\uFF09"
+  };
+  var blank = {
+    id: "",
+    name: "",
+    model: "",
+    protocol: "openai",
+    baseURL: endpoints.openai,
+    temperature: 0.8,
+    maxTokens: 4096,
+    contextWindow: 32768,
+    timeout: 120
+  };
+  async function call(path, body) {
+    const response = await fetch(
+      API + "/api/ai/" + path,
+      body ? { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) } : { cache: "no-store" }
+    );
+    const data = await response.json();
+    if (!response.ok) throw Error(data.error || "\u8BF7\u6C42\u5931\u8D25");
+    return data;
+  }
+  function AISettings() {
+    const dialog = (0, import_react10.useRef)(null);
+    const [open, setOpen] = (0, import_react10.useState)(false);
+    (0, import_react10.useEffect)(() => {
+      const show = () => setOpen(true);
+      window.addEventListener("fiction-open-ai-settings", show);
+      return () => window.removeEventListener("fiction-open-ai-settings", show);
+    }, []);
+    (0, import_react10.useEffect)(() => {
+      if (open) dialog.current?.showModal();
+    }, [open]);
+    return /* @__PURE__ */ React.createElement("span", { "data-fiction-ai-settings": "" }, /* @__PURE__ */ React.createElement("style", null, ai_settings_default), /* @__PURE__ */ React.createElement(Btn, { size: "sm", onClick: () => setOpen(true) }, "AI \u8BBE\u7F6E"), open && /* @__PURE__ */ React.createElement("dialog", { ref: dialog, className: "fic-config", "aria-label": "AI \u6A21\u578B\u8BBE\u7F6E", onClose: () => setOpen(false) }, /* @__PURE__ */ React.createElement(Settings, { close: () => dialog.current?.close() })));
+  }
+  function Settings({ close }) {
+    const [catalog, setCatalog] = (0, import_react10.useState)({ models: [], defaultId: "" });
+    const [draft, setDraft] = (0, import_react10.useState)(blank);
+    const [key, setKey] = (0, import_react10.useState)("");
+    const [clear, setClear] = (0, import_react10.useState)(false);
+    const [busy, setBusy] = (0, import_react10.useState)(true);
+    const [message, setMessage] = (0, import_react10.useState)("");
+    const [error, setError] = (0, import_react10.useState)("");
+    const stored = catalog.models.find((m) => m.id === draft.id);
+    function select(m = blank) {
+      setKey("");
+      setClear(false);
+      setDraft(m);
+      setError("");
+      setMessage("");
+    }
+    function patch(fields) {
+      setDraft({ ...draft, ...fields });
+      setError("");
+      setMessage("");
+    }
+    async function action(kind) {
+      if (kind === "delete" && !window.confirm("\u5220\u9664\u6B64\u6A21\u578B\u53CA\u5176\u672C\u5730\u5BC6\u94A5\uFF1F")) return;
+      setBusy(true);
+      setError("");
+      setMessage("");
+      try {
+        if (kind === "test") {
+          const { ms } = await call("test", { id: draft.id });
+          setMessage("\u8FDE\u63A5\u6210\u529F \xB7 " + ms + " ms");
+          return;
+        }
+        const next = await call(
+          "models",
+          kind === "load" ? void 0 : kind === "save" ? { ...draft, action: kind, apiKey: key, clearKey: clear } : { id: draft.id, action: kind }
+        );
+        setCatalog(next);
+        const id = kind === "save" && !draft.id ? next.models[next.models.length - 1]?.id : draft.id;
+        select(next.models.find((m) => m.id === (kind === "delete" || kind === "load" ? next.defaultId : id)));
+        if (kind !== "load") setMessage(kind === "delete" ? "\u5DF2\u5220\u9664" : "\u5DF2\u4FDD\u5B58\u5230\u672C\u673A");
+        window.dispatchEvent(new Event("fiction-models-changed"));
+      } catch (e) {
+        setError(errorMessage(e));
+      } finally {
+        setBusy(false);
+      }
+    }
+    (0, import_react10.useEffect)(() => {
+      void action("load");
+    }, []);
+    const dirty = stored !== draft || !!key || clear;
+    const same = stored?.baseURL === draft.baseURL && stored.protocol === draft.protocol;
+    return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("header", null, /* @__PURE__ */ React.createElement("strong", null, "AI \u6A21\u578B\u8BBE\u7F6E"), /* @__PURE__ */ React.createElement(Btn, { onClick: close, title: "\u5173\u95ED" }, "\u5173\u95ED")), /* @__PURE__ */ React.createElement("fieldset", { disabled: busy }, /* @__PURE__ */ React.createElement("aside", null, catalog.models.map((m) => /* @__PURE__ */ React.createElement(Btn, { key: m.id, active: draft.id === m.id, onClick: () => select(m) }, m.name, m.id === catalog.defaultId ? " \xB7 \u9ED8\u8BA4" : "")), /* @__PURE__ */ React.createElement(Btn, { tone: "line", onClick: () => select() }, "\uFF0B \u6DFB\u52A0\u6A21\u578B")), /* @__PURE__ */ React.createElement("section", null, /* @__PURE__ */ React.createElement("label", null, "\u914D\u7F6E\u540D\u79F0", /* @__PURE__ */ React.createElement(
+      "input",
+      {
+        value: draft.name,
+        placeholder: "\u4F8B\u5982\uFF1A\u957F\u7BC7\u521B\u4F5C",
+        onChange: (e) => patch({ name: e.target.value })
+      }
+    )), /* @__PURE__ */ React.createElement("label", null, "\u63A5\u53E3\u534F\u8BAE", /* @__PURE__ */ React.createElement(
+      "select",
+      {
+        value: draft.protocol,
+        onChange: (e) => {
+          const protocol = e.target.value;
+          setKey("");
+          patch({ protocol, baseURL: endpoints[protocol] });
+        }
+      },
+      /* @__PURE__ */ React.createElement("option", { value: "openai" }, "OpenAI Chat Completions"),
+      /* @__PURE__ */ React.createElement("option", { value: "anthropic" }, "Anthropic Messages")
+    )), /* @__PURE__ */ React.createElement("label", null, "Base URL", /* @__PURE__ */ React.createElement(
+      "input",
+      {
+        type: "url",
+        spellCheck: false,
+        value: draft.baseURL,
+        onChange: (e) => {
+          setKey("");
+          patch({ baseURL: e.target.value });
+        }
+      }
+    )), /* @__PURE__ */ React.createElement("label", null, "API Key", /* @__PURE__ */ React.createElement(
+      "input",
+      {
+        type: "password",
+        autoComplete: "new-password",
+        value: key,
+        onChange: (e) => {
+          setClear(false);
+          setKey(e.target.value);
+        },
+        placeholder: same && stored?.hasKey && !clear ? "\u5DF2\u8BBE\u7F6E \xB7 \u7559\u7A7A\u4FDD\u7559\u539F\u5BC6\u94A5" : "\u8BF7\u8F93\u5165\u5BC6\u94A5\uFF0C\u672C\u673A\u670D\u52A1\u53EF\u7559\u7A7A"
+      }
+    )), stored?.hasKey && same && /^http[s]?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:|\/|$)/.test(draft.baseURL) && /* @__PURE__ */ React.createElement("label", null, /* @__PURE__ */ React.createElement(
+      "input",
+      {
+        type: "checkbox",
+        checked: clear,
+        onChange: (e) => {
+          setKey("");
+          setClear(e.target.checked);
+        }
+      }
+    ), "\u6E05\u9664\u672C\u673A\u670D\u52A1\u5BC6\u94A5"), /* @__PURE__ */ React.createElement("label", null, "\u6A21\u578B\u540D\u79F0", /* @__PURE__ */ React.createElement(
+      "input",
+      {
+        value: draft.model,
+        placeholder: "\u586B\u5199\u670D\u52A1\u5546\u63D0\u4F9B\u7684\u6A21\u578B ID",
+        onChange: (e) => patch({ model: e.target.value })
+      }
+    )), /* @__PURE__ */ React.createElement("details", null, /* @__PURE__ */ React.createElement("summary", null, "\u9AD8\u7EA7\u53C2\u6570"), /* @__PURE__ */ React.createElement("div", null, Object.keys(params).map((p) => /* @__PURE__ */ React.createElement("label", { key: p }, params[p], /* @__PURE__ */ React.createElement(
+      "input",
+      {
+        type: "number",
+        step: p === "temperature" ? 0.1 : 1,
+        value: draft[p] ?? "",
+        onChange: (e) => patch({ [p]: e.target.value === "" ? void 0 : e.target.valueAsNumber })
+      }
+    ))))), /* @__PURE__ */ React.createElement("p", null, "\u5BC6\u94A5\u4EE5\u660E\u6587\u4FDD\u5B58\u5728\u672C\u673A\u7528\u6237\u76EE\u5F55\u3002\u4EC5\u5411\u6307\u5B9A\u670D\u52A1\u53D1\u9001\u9274\u6743\u4FE1\u606F\u548C\u5FC5\u8981\u5185\u5BB9\u3002\u4FDD\u5B58\u540E\u53EF\u6D4B\u8BD5\u8FDE\u63A5\uFF0C\u6D4B\u8BD5\u4F1A\u53D1\u51FA\u4E00\u6B21\u7B80\u77ED\u8BF7\u6C42\u3002"), /* @__PURE__ */ React.createElement("div", { role: "status", className: error ? "fic-error-text" : "" }, busy ? "\u6B63\u5728\u5904\u7406\u2026" : error || message), /* @__PURE__ */ React.createElement("footer", null, stored && /* @__PURE__ */ React.createElement(Btn, { onClick: () => action("delete") }, "\u5220\u9664"), /* @__PURE__ */ React.createElement(Btn, { tone: "line", disabled: dirty, onClick: () => action("test") }, "\u6D4B\u8BD5\u8FDE\u63A5"), /* @__PURE__ */ React.createElement(Btn, { disabled: dirty || draft.id === catalog.defaultId, onClick: () => action("default") }, "\u8BBE\u4E3A\u9ED8\u8BA4"), /* @__PURE__ */ React.createElement(Btn, { tone: "primary", onClick: () => action("save") }, "\u4FDD\u5B58")))));
+  }
+
   // src/client/features/method.tsx
   var METHOD = [
     {
@@ -2941,7 +3110,7 @@ ${ruleItem.text || ""}
   }
 
   // src/client/features/shelf.tsx
-  var import_react10 = __require("react");
+  var import_react11 = __require("react");
   function timeAgo(iso) {
     const time = new Date(iso ?? "").getTime();
     if (!Number.isFinite(time)) return "";
@@ -2953,11 +3122,11 @@ ${ruleItem.text || ""}
     return new Date(time).toLocaleDateString("zh-CN");
   }
   function FirstRun({ onCreate, onImport, creating, error }) {
-    const [title, setTitle] = (0, import_react10.useState)("");
-    const [genre, setGenre] = (0, import_react10.useState)("");
-    const [target, setTarget] = (0, import_react10.useState)(12e5);
-    const [busy, setBusy] = (0, import_react10.useState)(false);
-    const [localError, setLocalError] = (0, import_react10.useState)("");
+    const [title, setTitle] = (0, import_react11.useState)("");
+    const [genre, setGenre] = (0, import_react11.useState)("");
+    const [target, setTarget] = (0, import_react11.useState)(12e5);
+    const [busy, setBusy] = (0, import_react11.useState)(false);
+    const [localError, setLocalError] = (0, import_react11.useState)("");
     const submit = async () => {
       if (busy) return;
       setBusy(true);
@@ -2999,10 +3168,10 @@ ${ruleItem.text || ""}
     onRemoveCover,
     busy
   }) {
-    const [creating, setCreating] = (0, import_react10.useState)(false);
-    const [submitting, setSubmitting] = (0, import_react10.useState)(false);
-    const [title, setTitle] = (0, import_react10.useState)("");
-    const [genre, setGenre] = (0, import_react10.useState)("");
+    const [creating, setCreating] = (0, import_react11.useState)(false);
+    const [submitting, setSubmitting] = (0, import_react11.useState)(false);
+    const [title, setTitle] = (0, import_react11.useState)("");
+    const [genre, setGenre] = (0, import_react11.useState)("");
     const books = library?.books ?? [];
     const liveSummary = (book) => {
       if (book.id !== bookId || !state) return book;
@@ -3064,13 +3233,13 @@ ${ruleItem.text || ""}
     onCover,
     onRemoveCover
   }) {
-    const [editing, setEditing] = (0, import_react10.useState)(false);
-    const [draft, setDraft] = (0, import_react10.useState)(book.title);
-    const [broken, setBroken] = (0, import_react10.useState)(false);
-    const editingRef = (0, import_react10.useRef)(false);
-    const fileRef = (0, import_react10.useRef)(null);
-    const [coverUrl, setCoverUrl] = (0, import_react10.useState)("");
-    (0, import_react10.useEffect)(() => {
+    const [editing, setEditing] = (0, import_react11.useState)(false);
+    const [draft, setDraft] = (0, import_react11.useState)(book.title);
+    const [broken, setBroken] = (0, import_react11.useState)(false);
+    const editingRef = (0, import_react11.useRef)(false);
+    const fileRef = (0, import_react11.useRef)(null);
+    const [coverUrl, setCoverUrl] = (0, import_react11.useState)("");
+    (0, import_react11.useEffect)(() => {
       let active2 = true;
       setBroken(false);
       setCoverUrl("");
@@ -3159,10 +3328,10 @@ ${ruleItem.text || ""}
   }
 
   // src/client/features/content.tsx
-  var import_react11 = __require("react");
+  var import_react12 = __require("react");
   function ChapterGroup({ title, count, active, children }) {
-    const [expanded, setExpanded] = (0, import_react11.useState)(active);
-    const groupId = (0, import_react11.useId)();
+    const [expanded, setExpanded] = (0, import_react12.useState)(active);
+    const groupId = (0, import_react12.useId)();
     return /* @__PURE__ */ React.createElement("div", { className: "fic-volume-block" }, /* @__PURE__ */ React.createElement(
       "button",
       {
@@ -3188,27 +3357,27 @@ ${ruleItem.text || ""}
     const contextColumn = useColumnWidth("chapter-context", 300, 200, 480);
     const flat = state.chapters;
     const { byVolume, loose } = chapterGroups(state);
-    const [sel, setSel] = (0, import_react11.useState)(() => flat[0]?.id ?? null);
-    const [text, setText] = (0, import_react11.useState)("");
-    const [loading, setLoading] = (0, import_react11.useState)(false);
-    const [saving, setSaving] = (0, import_react11.useState)(false);
-    const [status, setStatus] = (0, import_react11.useState)("");
-    const [error, setError] = (0, import_react11.useState)("");
-    const [copied, setCopied] = (0, import_react11.useState)(false);
-    const timer = (0, import_react11.useRef)(null);
-    const writeQueue = (0, import_react11.useRef)(Promise.resolve(true));
-    const latest = (0, import_react11.useRef)({
+    const [sel, setSel] = (0, import_react12.useState)(() => flat[0]?.id ?? null);
+    const [text, setText] = (0, import_react12.useState)("");
+    const [loading, setLoading] = (0, import_react12.useState)(false);
+    const [saving, setSaving] = (0, import_react12.useState)(false);
+    const [status, setStatus] = (0, import_react12.useState)("");
+    const [error, setError] = (0, import_react12.useState)("");
+    const [copied, setCopied] = (0, import_react12.useState)(false);
+    const timer = (0, import_react12.useRef)(null);
+    const writeQueue = (0, import_react12.useRef)(Promise.resolve(true));
+    const latest = (0, import_react12.useRef)({
       bookId,
       chapterId: null,
       text: "",
       dirty: false
     });
     const chapter = itemOf(state, "chapter", sel);
-    (0, import_react11.useEffect)(() => {
+    (0, import_react12.useEffect)(() => {
       if (sel && !itemOf(state, "chapter", sel)) setSel(state.chapters[0]?.id ?? null);
     }, [state, sel]);
     const liveWords = countWords(text);
-    const flush = (0, import_react11.useCallback)(() => {
+    const flush = (0, import_react12.useCallback)(() => {
       const save = async () => {
         const current = latest.current;
         if (!current.chapterId || !current.dirty) return true;
@@ -3238,7 +3407,7 @@ ${ruleItem.text || ""}
       writeQueue.current = result.catch(() => false);
       return result;
     }, [setChapterWords]);
-    (0, import_react11.useEffect)(() => {
+    (0, import_react12.useEffect)(() => {
       refreshEditor.current = async () => {
         if (!await flush()) return false;
         if (!sel) return true;
@@ -3262,7 +3431,7 @@ ${ruleItem.text || ""}
         refreshEditor.current = null;
       };
     }, [bookId, sel, flush, refreshEditor]);
-    (0, import_react11.useEffect)(() => {
+    (0, import_react12.useEffect)(() => {
       if (!sel) {
         setText("");
         latest.current = { bookId, chapterId: null, text: "", dirty: false };
@@ -3287,7 +3456,7 @@ ${ruleItem.text || ""}
         cancelled = true;
       };
     }, [bookId, sel]);
-    (0, import_react11.useEffect)(
+    (0, import_react12.useEffect)(
       () => () => {
         if (timer.current) clearTimeout(timer.current);
         const current = latest.current;
@@ -3969,32 +4138,32 @@ ${chapter.beats}` : "",
       setChapterWords,
       flushAll
     } = novel;
-    const [view, setView] = (0, import_react12.useState)("overview");
-    const [focus, setFocus] = (0, import_react12.useState)(null);
-    const [dir, setDir] = (0, import_react12.useState)("");
-    const fileRef = (0, import_react12.useRef)(null);
-    const refreshEditor = (0, import_react12.useRef)(null);
-    const previousBook = (0, import_react12.useRef)(null);
-    (0, import_react12.useEffect)(() => {
+    const [view, setView] = (0, import_react13.useState)("overview");
+    const [focus, setFocus] = (0, import_react13.useState)(null);
+    const [dir, setDir] = (0, import_react13.useState)("");
+    const fileRef = (0, import_react13.useRef)(null);
+    const refreshEditor = (0, import_react13.useRef)(null);
+    const previousBook = (0, import_react13.useRef)(null);
+    (0, import_react13.useEffect)(() => {
       apiGet("/api/health").then((health) => setDir(health.dir || "")).catch(() => {
       });
     }, []);
-    (0, import_react12.useEffect)(() => {
+    (0, import_react13.useEffect)(() => {
       if (previousBook.current && previousBook.current !== bookId) {
         setView((current) => current === "shelf" ? current : "overview");
         setFocus(null);
       }
       previousBook.current = bookId;
     }, [bookId]);
-    const go = (0, import_react12.useCallback)((next, entity, id) => {
+    const go = (0, import_react13.useCallback)((next, entity, id) => {
       setFocus(entity && id ? { entity, id } : null);
       setView(next);
     }, []);
-    const createVolume = (0, import_react12.useCallback)(() => {
+    const createVolume = (0, import_react13.useCallback)(() => {
       const id = add("volume", { title: "\u65B0\u7684\u4E00\u5377", status: "\u6784\u601D", summary: "", theme: "" });
       go("outline", "volume", id);
     }, [add, go]);
-    const doExport = (0, import_react12.useCallback)(async () => {
+    const doExport = (0, import_react13.useCallback)(async () => {
       if (!state) return;
       const name = (state.meta.title || "\u672A\u547D\u540D\u4F5C\u54C1").replace(/[\\/:*?"<>|]/g, "_");
       try {
@@ -4003,7 +4172,7 @@ ${chapter.beats}` : "",
         setError(`\u5BFC\u51FA\u5931\u8D25\uFF1A${errorMessage(cause)}`);
       }
     }, [state, setError]);
-    const doImport = (0, import_react12.useCallback)(
+    const doImport = (0, import_react13.useCallback)(
       (file) => {
         if (!file) return;
         const reader = new FileReader();
@@ -4028,12 +4197,12 @@ ${chapter.beats}` : "",
       await flushAll();
       await loadBook(bookId);
     };
-    const openShelf = (0, import_react12.useCallback)(() => go("shelf"), [go]);
+    const openShelf = (0, import_react13.useCallback)(() => go("shelf"), [go]);
     if (booting || !library) {
       return /* @__PURE__ */ React.createElement("div", { className: "fic-root" }, /* @__PURE__ */ React.createElement("style", null, workspaceStyles), /* @__PURE__ */ React.createElement("div", { className: "fic-loading" }, /* @__PURE__ */ React.createElement("p", { className: "fic-serif" }, "\u6B63\u5728\u6253\u5F00\u4E66\u67B6\u2026"), error ? /* @__PURE__ */ React.createElement("p", { className: "fic-error-text" }, error) : null, error ? /* @__PURE__ */ React.createElement(Btn, { tone: "line", onClick: () => void boot() }, "\u91CD\u8BD5") : null));
     }
     if (library.books.length === 0) {
-      return /* @__PURE__ */ React.createElement("div", { className: "fic-root" }, /* @__PURE__ */ React.createElement("style", null, workspaceStyles), /* @__PURE__ */ React.createElement(
+      return /* @__PURE__ */ React.createElement("div", { className: "fic-root" }, /* @__PURE__ */ React.createElement("style", null, workspaceStyles), /* @__PURE__ */ React.createElement("div", { style: { alignSelf: "flex-end", padding: 12 } }, /* @__PURE__ */ React.createElement(AISettings, null)), /* @__PURE__ */ React.createElement(
         FirstRun,
         {
           error,
@@ -4140,7 +4309,7 @@ ${chapter.beats}` : "",
       },
       /* @__PURE__ */ React.createElement("i", { className: cx("fic-save-dot", pending > 0 && "is-busy") }),
       /* @__PURE__ */ React.createElement("span", null, pending > 0 ? "\u4FDD\u5B58\u4E2D\u2026" : "\u5DF2\u4FDD\u5B58")
-    ), /* @__PURE__ */ React.createElement("div", { className: "fic-top-actions" }, /* @__PURE__ */ React.createElement(Btn, { tone: "ghost", size: "sm", icon: "upload", onClick: () => fileRef.current?.click() }, "\u5BFC\u5165"), /* @__PURE__ */ React.createElement(Btn, { tone: "ghost", size: "sm", icon: "download", onClick: doExport }, "\u5BFC\u51FA"), /* @__PURE__ */ React.createElement(Btn, { tone: "ghost", size: "sm", icon: "refresh", onClick: reload }, "\u91CD\u8BFB")), /* @__PURE__ */ React.createElement(
+    ), /* @__PURE__ */ React.createElement("div", { className: "fic-top-actions" }, /* @__PURE__ */ React.createElement(AISettings, null), /* @__PURE__ */ React.createElement(Btn, { tone: "ghost", size: "sm", icon: "upload", onClick: () => fileRef.current?.click() }, "\u5BFC\u5165"), /* @__PURE__ */ React.createElement(Btn, { tone: "ghost", size: "sm", icon: "download", onClick: doExport }, "\u5BFC\u51FA"), /* @__PURE__ */ React.createElement(Btn, { tone: "ghost", size: "sm", icon: "refresh", onClick: reload }, "\u91CD\u8BFB")), /* @__PURE__ */ React.createElement(
       "input",
       {
         ref: fileRef,

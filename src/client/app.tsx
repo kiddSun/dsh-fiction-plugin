@@ -14,6 +14,7 @@ import { Instances } from './features/instances'
 import { Factions } from './features/factions'
 import { Threads } from './features/threads'
 import { World } from './features/world'
+import { AISettings } from './features/ai-settings'
 import { Method } from './features/method'
 import { FirstRun, Shelf } from './features/shelf'
 import { Content } from './features/content'
@@ -160,6 +161,7 @@ export function App() {
     return (
       <div className="fic-root">
         <style>{workspaceStyles}</style>
+        <div style={{alignSelf:"flex-end", padding:12}}><AISettings /></div>
         <FirstRun
           error={error}
           creating={switching}
@@ -298,6 +300,7 @@ export function App() {
         <span>{pending > 0 ? '保存中…' : '已保存'}</span>
       </div>
       <div className="fic-top-actions">
+        <AISettings />
         <Btn tone="ghost" size="sm" icon="upload" onClick={() => fileRef.current?.click()}>
           {'导入'}
         </Btn>

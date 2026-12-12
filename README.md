@@ -180,3 +180,11 @@ npm run build
 - 需要 DSH `>= 0.2.2-rc.5`（依赖 Web 面板的 slot 与宿主 HTTP 路由）。
 - MIT License，见 [LICENSE](./LICENSE)。
 - 插件会读写你自己的作品数据，但不会上传到任何服务器；安装第三方插件前请自行确认来源。
+
+### AI 模型设置
+
+在顶部「AI 设置」添加 OpenAI Chat Completions（通常以 `/v1` 结尾）或 Anthropic Messages（通常不带 `/v1`）服务，填写模型 ID，保存后测试连接。首次保存即设为默认。连接测试向所选服务发送一条简短请求，可能计费。自定义地址需使用 HTTPS，本机回环服务允许 HTTP 及免密访问。修改地址或协议后请重新填写密钥。
+
+仅在可信的本机环境使用。插件将配置和明文密钥分别保存在 `$DSH_HOME/fiction-ai/models.json` 与 `credentials.json`，默认目录为 `~/.dsh/fiction-ai`。目录和文件使用 POSIX 权限 700 和 600。同一系统用户仍可读取，请勿把 DSH_HOME 放入仓库或云同步目录。模型调用使用独立的 Node.js 工作线程，禁用宿主环境中的追踪与重定向。服务商会收到鉴权密钥及所需内容，请核对地址。系统提示词在 `lib/ai/prompts.js` 中预留。
+
+此模块提供配置与调用服务，编辑器右键写作入口由独立的智能写作模块提供。安装依赖后重启 DSH 加载服务端更新。

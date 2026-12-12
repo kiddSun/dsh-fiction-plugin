@@ -13,3 +13,7 @@ trash/
 coverage/
 
 *.tgz
+
+fiction-ai/
+credentials.json
+.env*

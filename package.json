@@ -82,5 +82,10 @@
     "class-variance-authority": "^0.7.1",
     "esbuild": "^0.28.2",
     "typescript": "^5.9.3"
+  },
+  "dependencies": {
+    "@langchain/anthropic": "^1.6.9",
+    "@langchain/core": "^1.5.4",
+    "@langchain/openai": "^1.8.8"
   }
 }

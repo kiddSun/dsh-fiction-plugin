@@ -1,0 +1,103 @@
+.fic-root .fic-config {
+  width: min(720px, 94vw);
+  max-height: 90vh;
+  background: var(--dsw-alias-bg-layer-1);
+  color: inherit;
+  border: 1px solid var(--dsw-alias-border-l1);
+  border-radius: 16px;
+  box-shadow: var(--fic-shadow);
+  padding: 0;
+  line-height: 1.55;
+  text-align: left;
+}
+.fic-config::backdrop {
+  background: #13102e66;
+}
+.fic-config header,
+.fic-config footer {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.fic-config header {
+  padding: 14px 20px;
+  justify-content: space-between;
+  font-size: 16px;
+  border-bottom: 1px solid var(--dsw-alias-border-l1);
+}
+.fic-config fieldset {
+  display: grid;
+  grid-template-columns: minmax(130px, 28%) 1fr;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  min-width: 0;
+}
+.fic-config aside,
+.fic-config section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 20px;
+}
+.fic-config aside {
+  background: var(--dsw-alias-bg-base);
+  padding: 16px 10px;
+}
+.fic-config aside button {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: block;
+  text-align: left;
+}
+.fic-config aside button[aria-pressed='true'] {
+  background: var(--dsw-alias-card-fill);
+  color: var(--dsw-alias-brand-primary);
+}
+.fic-config label {
+  display: block;
+  font-size: 13px;
+  min-width: 0;
+}
+.fic-config input:not([type='checkbox']),
+.fic-config select {
+  display: block;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 7px;
+  background: var(--dsw-alias-bg-base);
+  color: inherit;
+  font: inherit;
+  padding: 8px 10px;
+  width: 100%;
+  margin-top: 4px;
+  outline-color: var(--dsw-alias-brand-primary);
+}
+.fic-config details > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 6px;
+}
+.fic-config summary {
+  cursor: pointer;
+  color: var(--dsw-alias-brand-primary);
+}
+.fic-config p {
+  margin: 0;
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 12px;
+}
+.fic-config footer {
+  justify-content: flex-end;
+}
+@media (max-width: 580px) {
+  .fic-config fieldset {
+    display: block;
+  }
+  .fic-config aside {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+}

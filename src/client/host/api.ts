@@ -11,7 +11,7 @@ import type {
 
 const ROUTE_SEGMENT = '/dsh-fiction-9c41'
 
-const API = (() => {
+export const API = (() => {
   try {
     const url = new URL(document.baseURI)
     const prefix = /^https?:$/.test(url.protocol) ? url.pathname.replace(/\/+$/, '') : ''

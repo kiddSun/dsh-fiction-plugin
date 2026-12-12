@@ -110,3 +110,9 @@ The build type-checks the client, then bundles it into `client.js` with esbuild.
 
 - DSH `>= 0.2.2-rc.5`.
 - MIT License, see [LICENSE](./LICENSE).
+
+### AI settings
+
+Open **AI 设置** to configure OpenAI Chat Completions or Anthropic Messages. Save a profile before testing it. Tests send a short, potentially billable request to the selected endpoint. HTTPS is required except on loopback. The first profile is the default. Re-enter credentials after changing providers.
+
+Use a trusted local host. Profiles and plaintext secrets are stored separately under `$DSH_HOME/fiction-ai` (POSIX directory mode 700, file mode 600). Keep this directory outside source control and cloud sync. Requests send authentication and necessary content to the selected provider. The writing UI is a separate module. Restart the host after installing dependencies.
