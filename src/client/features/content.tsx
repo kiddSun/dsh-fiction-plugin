@@ -333,6 +333,9 @@ export function Content({
     ) : (
       <textarea
         className="fic-manuscript"
+        data-writing="text"
+        data-chapter={chapter?.id}
+        data-volume={chapter?.volumeId}
         value={text}
         placeholder="从这里开始写。或者点上方「复制写作指令」，把这一章交给助手起草。"
         onChange={(event) => change(event.target.value)}

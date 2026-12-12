@@ -145,7 +145,7 @@ export function useNovel() {
               }, 1200 * entry.attempts),
             )
           } else {
-            buffer.current.delete(key)
+            // Preserve the failed patch so a later explicit save can retry it.
             setError(`保存失败：${errorMessage(cause)}（已停止重试，请检查后重新编辑）`)
           }
         } finally {
@@ -165,6 +165,13 @@ export function useNovel() {
   const flushAll = useCallback(async () => {
     await Promise.all(Array.from(buffer.current.keys()).map((key) => flush(key)))
   }, [flush])
+
+  const saveForWriting = useCallback(async () => {
+    // One save may already be in flight while newer edits remain buffered.
+    await Promise.all([...inflight.current.values()])
+    await flushAll()
+    if (buffer.current.size) throw new Error('请先解决保存错误，再使用 AI 写作。')
+  }, [flushAll])
 
   const queue = useCallback(
     (entity: EditableEntity, id: string, fields: Patch) => {
@@ -439,5 +446,6 @@ export function useNovel() {
     setError,
     setChapterWords,
     flushAll,
+    saveForWriting,
   }
 }

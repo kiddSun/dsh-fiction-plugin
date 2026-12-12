@@ -1,0 +1,103 @@
+.fic-root :is(.fic-writing, .fic-write-menu) {
+  background: var(--dsw-alias-bg-layer-1);
+  color: inherit;
+  border: 1px solid var(--dsw-alias-border-l1);
+  box-shadow: var(--fic-shadow);
+  border-radius: 16px;
+  padding: 0;
+  font: inherit;
+}
+.fic-root .fic-write-menu[open] {
+  position: fixed;
+  margin: 0;
+  display: grid;
+  padding: 6px;
+  gap: 2px;
+  border-radius: 12px;
+}
+.fic-write-menu .fic-btn {
+  justify-content: flex-start;
+}
+.fic-write-menu .fic-btn:first-of-type {
+  color: var(--dsw-alias-brand-primary);
+  background: var(--dsw-alias-card-fill);
+}
+.fic-write-menu::backdrop {
+  background: transparent;
+}
+.fic-writing::backdrop {
+  background: #100e284d;
+}
+.fic-root .fic-writing[open] {
+  display: flex;
+  flex-direction: column;
+  width: min(650px, 94vw);
+  max-height: 90vh;
+  margin: auto;
+}
+.fic-writing :is(header, footer, .fic-summary-row) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.fic-writing header {
+  font-size: 17px;
+  padding: 14px 22px;
+  border-bottom: 1px solid var(--dsw-alias-border-l1);
+}
+.fic-writing section {
+  padding: 18px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.fic-writing section > * {
+  flex-shrink: 0;
+}
+.fic-writing label {
+  display: grid;
+  gap: 5px;
+}
+.fic-writing pre {
+  font: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 24vh;
+  overflow: auto;
+  border-radius: 10px;
+  padding: 12px;
+  background: var(--dsw-alias-bg-base);
+  margin: 6px 0;
+}
+.fic-writing pre.fic-write-output {
+  max-height: none;
+  font:
+    16px/1.9 'Songti SC',
+    serif;
+}
+.fic-writing summary {
+  cursor: pointer;
+  color: var(--dsw-alias-brand-primary);
+}
+.fic-writing .fic-summary-row {
+  border-bottom: 1px solid var(--dsw-alias-border-l1);
+  padding-bottom: 9px;
+}
+.fic-writing .fic-summary-row details {
+  flex: 1;
+  min-width: 0;
+}
+.fic-writing footer {
+  padding: 14px 22px;
+  border-top: 1px solid var(--dsw-alias-border-l1);
+  justify-content: flex-end;
+}
+.fic-writing footer span {
+  margin-right: auto;
+  font-size: 13px;
+  color: var(--dsw-alias-label-secondary);
+}
